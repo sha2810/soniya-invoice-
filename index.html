@@ -2485,6 +2485,7 @@ body.dark-mode {
     let html5QrCode = null;
     let usingLocalFallback = false;
     let productsUsesLegacySupplier = false;
+    let invoiceItemsUsesLegacySchema = false;
     let confirmResolver = null;
     function updateAuthUI() {
       const badge = document.getElementById('authStatusBadge');
@@ -2852,6 +2853,15 @@ body.dark-mode {
             .order('date', { ascending: false });
           if (error) throw error;
           invoices = Array.isArray(data) ? data : [];
+          for (const inv of invoices) {
+            if (inv.invoice_items && inv.invoice_items.length > 0) {
+              const sample = inv.invoice_items[0];
+              if ('name' in sample && !('product_name' in sample)) {
+                invoiceItemsUsesLegacySchema = true;
+              }
+              break;
+            }
+          }
           writeLocalStore('invoices', invoices);
         } catch (err) {
           console.error('loadInvoices error', err);
@@ -3427,7 +3437,7 @@ body.dark-mode {
             invoiceObj.invoice_number = resolvedInvoiceNumber;
           }
 
-          const items = invoiceObj.items.map(i => ({
+          const buildModernItems = () => invoiceObj.items.map(i => ({
             invoice_id: invoiceId,
             product_id: i.productId,
             product_name: i.name,
@@ -3440,8 +3450,26 @@ body.dark-mode {
             discount: i.discount,
             total: i.total
           }));
+          const buildLegacyItems = () => invoiceObj.items.map(i => ({
+            invoice_id: invoiceId,
+            product_id: i.productId,
+            name: i.name,
+            size: i.size,
+            color: i.color,
+            price: i.price,
+            purchase_price: i.purchasePrice,
+            quantity: i.quantity,
+            discount: i.discount,
+            total: i.total
+          }));
 
-          const { error: itemsErr } = await supabaseClient.from('invoice_items').insert(items);
+          let { error: itemsErr } = await supabaseClient.from('invoice_items').insert(
+            invoiceItemsUsesLegacySchema ? buildLegacyItems() : buildModernItems()
+          );
+          if (itemsErr && (String(itemsErr.message || '').includes('product_name') || String(itemsErr.message || '').includes('sku_or_barcode'))) {
+            invoiceItemsUsesLegacySchema = true;
+            ({ error: itemsErr } = await supabaseClient.from('invoice_items').insert(buildLegacyItems()));
+          }
           if (itemsErr) {
             await supabaseClient.from('invoices').delete().eq('id', invoiceId);
             showToast('error', 'Invoice Failed', 'Invoice items could not be saved: ' + itemsErr.message);
