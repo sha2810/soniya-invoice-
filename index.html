@@ -1088,13 +1088,23 @@ body.dark-mode {
 
         /* --- Print Styles --- */
         .print-invoice { 
-            background: white;
+            background: #ffffff !important;
+            color: #000000 !important;
             padding: 1.5rem;
             font-family: 'Courier New', monospace;
             font-size: 0.75rem;
             line-height: 1.4;
             max-width: 300px;
             margin: 0 auto;
+            border-radius: var(--radius-md);
+        }
+
+        .print-invoice * {
+            color: #000000 !important;
+        }
+
+        .print-invoice h2::after {
+            display: none;
         }
 
         .print-header { 
