@@ -3463,14 +3463,32 @@ body.dark-mode {
             total: i.total
           }));
 
-          let { error: itemsErr } = await supabaseClient.from('invoice_items').insert(
-            invoiceItemsUsesLegacySchema ? buildLegacyItems() : buildModernItems()
-          );
-          if (itemsErr && (String(itemsErr.message || '').includes('product_name') || String(itemsErr.message || '').includes('sku_or_barcode'))) {
-            invoiceItemsUsesLegacySchema = true;
-            ({ error: itemsErr } = await supabaseClient.from('invoice_items').insert(buildLegacyItems()));
+          let candidateItems = invoiceItemsUsesLegacySchema ? buildLegacyItems() : buildModernItems();
+          let { error: itemsErr } = await supabaseClient.from('invoice_items').insert(candidateItems);
+          if (itemsErr) {
+            console.error('invoice_items insert error:', itemsErr.message || itemsErr);
+            const msg = String(itemsErr.message || '');
+            if (msg.includes('product_name') || msg.includes('sku_or_barcode')) {
+              invoiceItemsUsesLegacySchema = true;
+              candidateItems = buildLegacyItems();
+              ({ error: itemsErr } = await supabaseClient.from('invoice_items').insert(candidateItems));
+            }
+            // Strip any single missing column reported by PostgREST schema cache and retry once
+            if (itemsErr) {
+              const colMatch = String(itemsErr.message || '').match(/Could not find the '([^']+)' column/);
+              if (colMatch && colMatch[1]) {
+                const badCol = colMatch[1];
+                candidateItems = candidateItems.map(row => {
+                  const copy = { ...row };
+                  delete copy[badCol];
+                  return copy;
+                });
+                ({ error: itemsErr } = await supabaseClient.from('invoice_items').insert(candidateItems));
+              }
+            }
           }
           if (itemsErr) {
+            console.error('invoice_items final error:', itemsErr.message || itemsErr);
             await supabaseClient.from('invoices').delete().eq('id', invoiceId);
             showToast('error', 'Invoice Failed', 'Invoice items could not be saved: ' + itemsErr.message);
             return;
