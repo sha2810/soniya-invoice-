@@ -2717,7 +2717,7 @@ body.dark-mode {
         quantity: parseInt(document.getElementById('productQuantity').value, 10) || 0,
         supplier_id: document.getElementById('productSupplier').value || null,
         barcode: generateBarcode(),
-        date_added: new Date().toISOString().split('T')[0],
+        date_added: new Date().toISOString(),
         image: null,
         min_stock_quantity: parseInt(document.getElementById('productThreshold').value, 10) || 5
       };
@@ -2736,7 +2736,8 @@ body.dark-mode {
             }
           }
         } catch (err) {
-          console.error('addProduct error', err);
+          console.error('addProduct error', err?.message || err);
+          if (err?.message) showToast('warning', 'Saved Locally', 'Supabase: ' + err.message, 5000);
           notifyFallbackOnce();
           if (file) product.image = await readFileAsDataUrl(await compressImage(file));
           products.unshift(product);
@@ -3193,7 +3194,7 @@ body.dark-mode {
       const paymentMethod = document.getElementById('paymentMethod')?.value || 'Cash';
 
       const invoiceObj = {
-        invoice_number: resolvedInvoiceNumber,
+        invoice_number: invoiceNumber,
         customer_name: customerName,
         customer_phone: customerPhone,
         payment_method: paymentMethod,
@@ -3216,7 +3217,10 @@ body.dark-mode {
           }]).select('id, invoice_number').single();
           if (invoiceError) throw invoiceError;
           invoiceId = invoiceData.id;
-          if (invoiceData.invoice_number != null) resolvedInvoiceNumber = invoiceData.invoice_number;
+          if (invoiceData.invoice_number != null) {
+            resolvedInvoiceNumber = invoiceData.invoice_number;
+            invoiceObj.invoice_number = resolvedInvoiceNumber;
+          }
 
           const items = invoiceObj.items.map(i => ({
             invoice_id: invoiceId,
