@@ -2,7 +2,10 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#6366f1">
     <title>Soniya Dresses - Billing System (supabaseClient)</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
@@ -981,6 +984,108 @@ body.dark-mode {
             }
         }
 
+        /* --- POS Mobile Stepper & Collapsible Controls --- */
+        .qty-stepper {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+        .qty-step-btn {
+            width: 34px;
+            height: 34px;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-color);
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .qty-step-btn:active {
+            transform: scale(0.95);
+        }
+        .mobile-only-btn {
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            .mobile-only-btn {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 0.4rem;
+            }
+            .header {
+                padding: 0.85rem 1rem 0.85rem 3.75rem !important;
+                margin-bottom: 0.85rem !important;
+                text-align: left !important;
+                border-radius: var(--radius-xl) !important;
+            }
+            .header h1 {
+                font-size: 1.3rem !important;
+                margin-bottom: 0.1rem !important;
+            }
+            .header p {
+                font-size: 0.78rem !important;
+                display: none;
+            }
+            .auth-bar {
+                justify-content: flex-start !important;
+                margin-top: 0.45rem !important;
+                gap: 0.4rem !important;
+            }
+            .auth-badge {
+                font-size: 0.68rem !important;
+                padding: 0.2rem 0.55rem !important;
+            }
+            #darkModeToggle {
+                position: absolute !important;
+                top: 0.7rem !important;
+                right: 0.7rem !important;
+                margin: 0 !important;
+                padding: 0.4rem 0.65rem !important;
+                min-height: 36px !important;
+                font-size: 0.75rem !important;
+            }
+            #darkModeText {
+                display: none;
+            }
+            .sidebar-toggle {
+                top: 0.85rem !important;
+                left: 0.85rem !important;
+                min-width: 40px !important;
+                min-height: 40px !important;
+                padding: 0.4rem !important;
+            }
+            .breadcrumbs {
+                display: none;
+            }
+            .table-header {
+                display: none !important;
+            }
+            .invoice-item, .expense-item {
+                text-align: left !important;
+                border: 1px solid var(--border-color);
+                border-radius: var(--radius-lg);
+                padding: 0.85rem !important;
+                margin-bottom: 0.65rem !important;
+                background: var(--bg-secondary);
+            }
+            #productForm.mobile-collapsed {
+                display: none;
+            }
+            #customerDetailsRow.mobile-collapsed {
+                display: none;
+            }
+            .search-suggestion-item, #productSuggestions > div {
+                padding: 12px !important;
+                font-size: 0.95rem !important;
+            }
+        }
+
         /* --- Print Styles --- */
         .print-invoice { 
             background: white;
@@ -1914,29 +2019,62 @@ body.dark-mode {
                 <div id="best-selling-products" class="product-grid"></div>
             </div>
         </div>
-         <div id="about" class="tab-content">
-    <h2>ℹ️ About Soniya Dresses Billing System</h2>
-    <p>This comprehensive billing and inventory management solution is designed to streamline operations for Soniya Dresses. Below are the key features and how they work:</p>
-    
-    <div style="margin-top: 20px;">
-        <h3>Core Features:</h3>
-        <ul style="list-style-type: disc; padding-left: 20px;">
-            <li><strong>Dashboard:</strong> Get a real-time overview of your business with key statistics like total products, stock, invoices, and today's sales. It also highlights top-selling products.</li>
-            <li><strong>Product Management:</strong> Easily add new products with details such as name, category, price, quantity, and a unique barcode. You can also edit and delete product information.</li>
-            <li><strong>Inventory Management:</strong> Keep a close eye on your stock levels, with a searchable list of all products and their current quantity and status.</li>
-            <li><strong>Low Stock Alerts:</strong> The system automatically alerts you when products fall below a predefined low-stock threshold, helping you to reorder items in a timely manner.</li>
-            <li><strong>Billing:</strong> Generate new invoices effortlessly by searching for products, adding them to a list, and applying overall or item-specific discounts.</li>
-            <li><strong>Invoice History:</strong> All generated invoices are saved in a searchable history, allowing you to view and reprint them as needed.</li>
-            <li><strong>Returns:</strong> Process product returns, automatically update inventory, and generate credit notes for customers.</li>
-            <li><strong>Suppliers & Expenses:</strong> Manage your supplier database and track daily business expenses to get a clear picture of your finances.</li>
-            <li><strong>Reports & Analytics:</strong> Generate detailed daily or custom date-range reports to analyze sales, profit, and loss statements.</li>
-            <li><strong>Barcode Scanner:</strong> Quickly search for products by scanning their barcodes using your device's camera or by manual input, which also allows you to add products to an invoice instantly.</li>
-        </ul>
-    </div>
-</div>
+        <div id="about" class="tab-content">
+            <div class="breadcrumbs">
+                <div class="breadcrumb-item">
+                    <a href="#" class="breadcrumb-link" onclick="event.preventDefault(); showTab('dashboard', document.querySelector('[onclick*=\'dashboard\']'))">Dashboard</a>
+                </div>
+                <div class="breadcrumb-item">
+                    <span class="breadcrumb-current">About</span>
+                </div>
+            </div>
+
+            <h2>ℹ️ About Soniya Dresses Billing System</h2>
+            <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">
+                A complete, mobile-friendly billing, inventory, and barcode label solution built for <strong>Soniya Dresses</strong>—working seamlessly with both <strong>Supabase Cloud</strong> and your device's built-in <strong>SoniyaDressesDB</strong> offline database.
+            </p>
+
+            <div class="product-grid">
+                <div class="product-card">
+                    <h3>📊 Dashboard &amp; Live Storage</h3>
+                    <p>Real-time totals for products, stock, invoices, today's sales, net profit, and top 5 best-selling items, plus live cloud/local status and exact stored data size.</p>
+                </div>
+                <div class="product-card">
+                    <h3>👗 Flexible Products &amp; Categories</h3>
+                    <p>Add, edit, and delete products with no compulsory fields, create your own custom categories (<strong>+ New</strong>), compress product photos automatically, and generate CODE128 barcodes.</p>
+                </div>
+                <div class="product-card">
+                    <h3>🏷️ Custom Barcode Label Print</h3>
+                    <p>Set custom label sizes in millimeters (default <strong>50mm × 25mm</strong>), toggle which fields print (Store, Name, Category, Size, Color, Price, Barcode), and print via Browser Print or Zero-Dialog Thermal (USB / Serial / Bluetooth).</p>
+                </div>
+                <div class="product-card">
+                    <h3>💳 Billing &amp; Custom Invoice Print</h3>
+                    <p>Quick product search, item &amp; overall discounts, optional customer name/phone and payment mode (Cash, UPI, Card), sequential invoice numbers, single-page custom-sized printing (default <strong>50mm × 25mm</strong>), PDF export, and Zero-Dialog Thermal printing.</p>
+                </div>
+                <div class="product-card">
+                    <h3>📦 Inventory &amp; Low Stock Alerts</h3>
+                    <p>Searchable stock table with automatic In Stock, Low Stock, and Out of Stock indicators, plus a dedicated Alerts view for quick reordering.</p>
+                </div>
+                <div class="product-card">
+                    <h3>📋 History, Returns &amp; Expenses</h3>
+                    <p>View, reprint, or delete invoices (automatically restoring stock), process product returns with credit notes, manage suppliers, and track daily expenses.</p>
+                </div>
+                <div class="product-card">
+                    <h3>📱 Scanner &amp; 📈 Reports</h3>
+                    <p>Scan barcodes with your camera or manual entry to add items to bills, and generate Today, Weekly, Monthly, or Custom reports for Sales, Profit &amp; Loss, Top Customers, and Inventory Value.</p>
+                </div>
+                <div class="product-card">
+                    <h3>🗄️ Offline DB, SQL &amp; Excel Backups</h3>
+                    <p>Automatically saves locally in <strong>SoniyaDressesDB</strong> (IndexedDB) when offline, with 1-click <strong>Soniya_Dresses_data.sql</strong> backup/restore, safe Excel (<code>.xlsx</code>) export/upsert, Dark Mode, and mobile bottom navigation.</p>
+                </div>
+            </div>
+        </div>
         <div id="products" class="tab-content">
-            <h2>👗 Product Management</h2>
-            <form id="productForm" onsubmit="addProduct(event)">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1rem;">
+                <h2 style="margin-bottom: 0;">👗 Products</h2>
+                <button type="button" id="toggleProductFormBtn" class="btn mobile-only-btn" onclick="toggleMobileProductForm()">➕ Add Product</button>
+            </div>
+            <form id="productForm" class="mobile-collapsed" onsubmit="addProduct(event)">
                 <div class="form-row">
                     <div class="form-group">
                         <label>Product Name:</label>
@@ -2099,7 +2237,18 @@ body.dark-mode {
                 <div id="productSuggestions" style="display: none; position: absolute; background: white; border: 1px solid #ddd; border-radius: 5px; max-height: 200px; overflow-y: auto; width: 100%; z-index: 10;"></div>
             </div>
 
-            <div class="form-row" style="margin-bottom: 1rem;">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.75rem;">
+                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                    <label for="paymentMethod" style="margin: 0; font-size: 0.75rem;">Pay:</label>
+                    <select id="paymentMethod" style="width: auto; min-height: 38px; padding: 0.35rem 0.75rem;">
+                        <option value="Cash">Cash</option>
+                        <option value="UPI">UPI</option>
+                        <option value="Card">Card</option>
+                    </select>
+                </div>
+                <button type="button" class="btn btn-secondary mobile-only-btn" style="padding: 0.4rem 0.75rem; min-height: 38px; font-size: 0.75rem;" onclick="toggleCustomerFields()">👤 Customer (Optional)</button>
+            </div>
+            <div id="customerDetailsRow" class="form-row mobile-collapsed" style="margin-bottom: 1rem;">
                 <div class="form-group" style="margin-bottom: 0;">
                     <label>Customer Name (Optional):</label>
                     <input type="text" id="customerName" placeholder="Walk-in Customer">
@@ -2107,14 +2256,6 @@ body.dark-mode {
                 <div class="form-group" style="margin-bottom: 0;">
                     <label>Customer Phone (Optional):</label>
                     <input type="tel" id="customerPhone" placeholder="+91-XXXXXXXXXX">
-                </div>
-                <div class="form-group" style="margin-bottom: 0;">
-                    <label>Payment Mode:</label>
-                    <select id="paymentMethod">
-                        <option value="Cash">Cash</option>
-                        <option value="UPI">UPI</option>
-                        <option value="Card">Card</option>
-                    </select>
                 </div>
             </div>
 
@@ -2980,6 +3121,7 @@ body.dark-mode {
       const submitBtn = form.querySelector('button[type="submit"]');
       if (submitBtn) submitBtn.textContent = '💾 Update Product';
 
+      toggleMobileProductForm(true);
       showTab('products', document.querySelector('[onclick*="products"]'));
     }
 
@@ -3344,7 +3486,11 @@ body.dark-mode {
           <div>${escapeHtml(item.name)} (${escapeHtml(item.size || '-')}, ${escapeHtml(item.color || '-')})</div>
           <div>₹${Number(item.price).toFixed(2)}</div>
           <div>
-            <input type="number" value="${item.quantity}" min="1" onchange="updateItemQuantity(${index}, this.value)" style="width:70px;padding:5px;">
+            <div class="qty-stepper">
+              <button type="button" class="qty-step-btn" onclick="updateItemQuantity(${index}, ${item.quantity - 1})" aria-label="Decrease quantity">−</button>
+              <input type="number" value="${item.quantity}" min="1" onchange="updateItemQuantity(${index}, this.value)" style="width:56px;padding:5px;text-align:center;">
+              <button type="button" class="qty-step-btn" onclick="updateItemQuantity(${index}, ${item.quantity + 1})" aria-label="Increase quantity">+</button>
+            </div>
           </div>
           <div>
             <input type="number" value="${item.discount}" min="0" max="100" onchange="updateItemDiscount(${index}, this.value)" style="width:70px;padding:5px;">
@@ -5143,6 +5289,20 @@ body.dark-mode {
           <span class="breadcrumb-current">${tabNames[tabName] || escapeHtml(tabName)}</span>
         </div>
       `;
+    }
+
+    function toggleMobileProductForm(forceOpen) {
+      const form = document.getElementById('productForm');
+      const btn = document.getElementById('toggleProductFormBtn');
+      if (!form) return;
+      const shouldOpen = forceOpen !== undefined ? forceOpen : form.classList.contains('mobile-collapsed');
+      form.classList.toggle('mobile-collapsed', !shouldOpen);
+      if (btn) btn.textContent = shouldOpen ? '✖ Close Form' : '➕ Add Product';
+    }
+
+    function toggleCustomerFields() {
+      const row = document.getElementById('customerDetailsRow');
+      if (row) row.classList.toggle('mobile-collapsed');
     }
 
     function toggleSidebar() {
