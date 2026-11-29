@@ -2484,6 +2484,7 @@ body.dark-mode {
     }
     let html5QrCode = null;
     let usingLocalFallback = false;
+    let productsUsesLegacySupplier = false;
     let confirmResolver = null;
     function updateAuthUI() {
       const badge = document.getElementById('authStatusBadge');
@@ -2786,6 +2787,9 @@ body.dark-mode {
             .order('date_added', { ascending: false });
           if (error) throw error;
           products = Array.isArray(data) ? data : [];
+          if (products.length > 0 && !('supplier_id' in products[0]) && ('supplier' in products[0])) {
+            productsUsesLegacySupplier = true;
+          }
           writeLocalStore('products', products);
         } catch (err) {
           console.error('loadProducts error', err);
@@ -2906,11 +2910,16 @@ body.dark-mode {
 
       if (supabaseClient && !usingLocalFallback) {
         try {
-          let { error: insertError } = await supabaseClient.from('products').insert([product]);
+          const buildLegacyProduct = (p) => {
+            const { supplier_id, ...rest } = p;
+            rest.supplier = suppliers.find(s => s.id === supplier_id)?.name || null;
+            return rest;
+          };
+          let payload = productsUsesLegacySupplier ? buildLegacyProduct(product) : product;
+          let { error: insertError } = await supabaseClient.from('products').insert([payload]);
           if (insertError && String(insertError.message || '').includes('supplier_id')) {
-            const { supplier_id, ...legacyProduct } = product;
-            legacyProduct.supplier = suppliers.find(s => s.id === supplier_id)?.name || null;
-            ({ error: insertError } = await supabaseClient.from('products').insert([legacyProduct]));
+            productsUsesLegacySupplier = true;
+            ({ error: insertError } = await supabaseClient.from('products').insert([buildLegacyProduct(product)]));
           }
           if (insertError) throw insertError;
           if (file) {
@@ -2950,7 +2959,7 @@ body.dark-mode {
       document.getElementById('purchasePrice').value = product.purchase_price ?? '';
       document.getElementById('sellingPrice').value = product.selling_price ?? '';
       document.getElementById('productQuantity').value = product.quantity ?? 0;
-      document.getElementById('productSupplier').value = product.supplier_id || '';
+      document.getElementById('productSupplier').value = product.supplier_id || (suppliers.find(s => s.name === product.supplier)?.id) || '';
       document.getElementById('productThreshold').value = product.min_stock_quantity ?? 5;
 
       const form = document.getElementById('productForm');
@@ -2985,11 +2994,16 @@ body.dark-mode {
 
       if (supabaseClient && !usingLocalFallback) {
         try {
-          let { error } = await supabaseClient.from('products').update(values).eq('id', productId);
+          const buildLegacyValues = (v) => {
+            const { supplier_id, ...rest } = v;
+            rest.supplier = suppliers.find(s => s.id === supplier_id)?.name || null;
+            return rest;
+          };
+          let updPayload = productsUsesLegacySupplier ? buildLegacyValues(values) : values;
+          let { error } = await supabaseClient.from('products').update(updPayload).eq('id', productId);
           if (error && String(error.message || '').includes('supplier_id')) {
-            const { supplier_id, ...legacyValues } = values;
-            legacyValues.supplier = suppliers.find(s => s.id === supplier_id)?.name || null;
-            ({ error } = await supabaseClient.from('products').update(legacyValues).eq('id', productId));
+            productsUsesLegacySupplier = true;
+            ({ error } = await supabaseClient.from('products').update(buildLegacyValues(values)).eq('id', productId));
           }
           if (error) throw error;
         } catch (err) {
