@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <title>Soniya Dresses - Billing System (Supabase)</title>
+    <title>Soniya Dresses - Billing System (supabaseClient)</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
         /* --- Modern Design System --- */
@@ -1494,7 +1494,7 @@ body.dark-mode {
     </style>
     <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
     <script src="https://unpkg.com/html5-qrcode"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabaseClient/supabaseClient-js@2"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 </head>
@@ -2044,10 +2044,10 @@ body.dark-mode {
     <script>
     /*
      * ------------------------
-     *  SUPABASE + STORAGE HTML
+     *  supabaseClient + STORAGE HTML
      * ------------------------
      *
-     * 1) SQL schemas (run in Supabase SQL editor)
+     * 1) SQL schemas (run in supabaseClient SQL editor)
      *
      * -- Enable the extension for gen_random_uuid() if needed:
      * create extension if not exists "pgcrypto";
@@ -2117,7 +2117,7 @@ body.dark-mode {
      *   credit_amount numeric
      * );
      *
-     * 2) Create a Storage Bucket in Supabase named: product-images
+     * 2) Create a Storage Bucket in supabaseClient named: product-images
      *    Make it public (or configure signed URLs and adapt code).
      *
      * ------------------------
@@ -2126,11 +2126,11 @@ body.dark-mode {
      * ------------------------
      */
 
-    const SUPABASE_URL = "https://fmxrnqaauabwpgqibbgo.supabase.co"; // <-- replace
+    const SUPABASE_URL = "https://fmxrnqaauabwpgqibbgo.supabaseClient.co"; // <-- replace
     const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZteHJucWFhdWFid3BncWliYmdvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTY1NTQxMjMsImV4cCI6MjA3MjEzMDEyM30.nSPmqoXZa4htX0_h7jOCW0XrHzomFbEZFkZSchvU7bk"; // <-- replace (anon key)
-    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    const supabaseClient = window.supabaseClient.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    // Application state arrays (populated from Supabase)
+    // Application state arrays (populated from supabaseClient)
     let products = [];
     let invoices = [];
     let expenses = [];
@@ -2154,7 +2154,7 @@ body.dark-mode {
         const ext = file.name.split('.').pop();
         // make unique filename using productId and timestamp
         const fileName = `product-${productId}-${Date.now()}.${ext}`;
-        const { error: uploadError } = await supabase.storage
+        const { error: uploadError } = await supabaseClient.storage
           .from('product-images')
           .upload(fileName, file, { upsert: true });
         if (uploadError) {
@@ -2162,7 +2162,7 @@ body.dark-mode {
           alert('Image upload failed: ' + uploadError.message);
           return null;
         }
-        const { data } = supabase.storage.from('product-images').getPublicUrl(fileName);
+        const { data } = supabaseClient.storage.from('product-images').getPublicUrl(fileName);
         return data?.publicUrl || null;
       } catch (err) {
         console.error('uploadImage exception', err);
@@ -2171,7 +2171,7 @@ body.dark-mode {
     }
 
     // -------------------------
-    // Loaders: load data from Supabase
+    // Loaders: load data from supabaseClient
     // -------------------------
     async function loadProducts() {
       const { data, error } = await supabaseClient
@@ -2230,7 +2230,7 @@ body.dark-mode {
 
     // fetch invoices together with their items
     async function loadInvoices() {
-      const { data, error } = await supabase
+      const { data, error } = await supabaseClient
         .from('invoices')
         .select('*, invoice_items(*)')
         .order('date', { ascending: false });
@@ -2861,7 +2861,7 @@ body.dark-mode {
         }
 
         // The documented schema cascades invoice items when the invoice is deleted.
-        const { error: invoiceError } = await supabase
+        const { error: invoiceError } = await supabaseClient
           .from('invoices')
           .delete()
           .eq('id', invoiceId);
