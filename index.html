@@ -770,17 +770,64 @@ body.dark-mode {
 
         @media (max-width: 768px) {
             .container {
-                padding: 1rem;
+                padding: 0.75rem;
             }
             
             .header {
-                padding: 2rem 1.5rem;
+                padding: 3.25rem 1rem 1.5rem;
+                margin-bottom: 1.25rem;
             }
             
             .header h1 {
-                font-size: 2.25rem;
+                font-size: 1.85rem;
             }
-            
+
+            .header p {
+                font-size: 0.95rem;
+            }
+
+            #darkModeToggle {
+                position: static;
+                margin: 0.85rem auto 0;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 0.4rem;
+            }
+
+            .sidebar-toggle {
+                top: 0.75rem;
+                left: 0.75rem;
+                min-width: 44px;
+                min-height: 44px;
+                font-size: 1.2rem;
+            }
+
+            .tab-content {
+                padding: 1.25rem 1rem;
+                border-radius: var(--radius-xl);
+            }
+
+            h2 {
+                font-size: 1.4rem;
+            }
+
+            input, select, textarea {
+                font-size: 16px;
+                min-height: 44px;
+            }
+
+            .btn {
+                min-height: 44px;
+                padding: 0.75rem 1.15rem;
+                font-size: 0.8rem;
+            }
+
+            .quick-actions {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 0.75rem;
+            }
+
             .nav-tabs { 
                 flex-direction: column;
                 gap: 0.5rem;
@@ -788,11 +835,14 @@ body.dark-mode {
             
             .nav-tab { 
                 width: 100%;
-                text-align: center;
+                min-height: 44px;
+                justify-content: flex-start;
+                text-align: left;
             }
             
             .form-row { 
                 grid-template-columns: 1fr;
+                gap: 1rem;
             }
             
             .invoice-item, .expense-item { 
@@ -806,7 +856,34 @@ body.dark-mode {
             }
             
             .stats-grid {
-                grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+                grid-template-columns: repeat(2, 1fr);
+                gap: 0.75rem;
+            }
+
+            .stat-card {
+                padding: 1.25rem 0.75rem;
+            }
+
+            .stat-number {
+                font-size: 1.65rem;
+            }
+
+            .modal-content {
+                width: 94%;
+                margin: 8% auto;
+                padding: 1.25rem;
+            }
+
+            .toast-container {
+                top: 0.75rem;
+                left: 0.75rem;
+                right: 0.75rem;
+            }
+
+            .toast {
+                min-width: 0;
+                width: 100%;
+                padding: 0.85rem 1rem;
             }
         }
 
@@ -1534,9 +1611,10 @@ body.dark-mode {
             <p>Main Road, Pandharkawda | Complete Billing & Inventory Solution</p>
             <div class="auth-bar">
                 <span id="authStatusBadge" class="auth-badge">Checking connection...</span>
+                <span id="storageUsageBadge" class="auth-badge">💾 Stored: 0 KB (0 records)</span>
                 <button type="button" id="authActionBtn" class="btn btn-info" style="display: none; padding: 0.45rem 1rem; font-size: 0.75rem;">🔄 Retry Cloud</button>
             </div>
-            <button id="darkModeToggle" class="btn" style="position: absolute; top: 20px; right: 20px;">
+            <button id="darkModeToggle" class="btn">
                 <span id="darkModeIcon">🌙</span>
                 <span id="darkModeText">Dark Mode</span>
             </button>
@@ -1687,7 +1765,10 @@ body.dark-mode {
             <div class="form-group">
                 <button class="btn" onclick="exportToExcel()">📥 Export All Data to Excel</button>
                 <button class="btn btn-secondary" onclick="importFromExcel()">📤 Import Data from Excel</button>
+                <button class="btn btn-success" onclick="exportToSQL()">💾 Download Soniya_Dresses_data.sql</button>
+                <button class="btn btn-info" onclick="importFromSQL()">📂 Load Soniya_Dresses_data.sql</button>
                 <input type="file" id="excelFile" accept=".xlsx,.xls" style="display: none;" onchange="handleExcelImport(event)">
+                <input type="file" id="sqlFile" accept=".sql" style="display: none;" onchange="handleSQLImport(event)">
             </div>
             
             <div style="margin-top: 30px;">
@@ -1721,11 +1802,11 @@ body.dark-mode {
                 <div class="form-row">
                     <div class="form-group">
                         <label>Product Name:</label>
-                        <input type="text" id="productName" required>
+                        <input type="text" id="productName">
                     </div>
                     <div class="form-group">
                         <label>Size:</label>
-                        <select id="productSize" required>
+                        <select id="productSize">
                             <option value="">Select Size</option>
                             <option value="XS">XS</option>
                             <option value="S">S</option>
@@ -1740,42 +1821,42 @@ body.dark-mode {
                 <div class="form-row">
                     <div class="form-group">
                         <label>Category:</label>
-                        <select id="productCategory" name="productCategory" required>
-                            <option value="">Select Category</option>
-                            <option value="Saree">Saree</option>
-                            <option value="Kurti">Kurti</option>
-                            <option value="Lehenga">Lehenga</option>
-                            <option value="Salwar Suit">Salwar Suit</option>
-                            <option value="Gown">Gown</option>
-                            <option value="Western Wear">Western Wear</option>
-                            <option value="Kids Wear">Kids Wear</option>
-                            <option value="Accessories">Accessories</option>
-                            <option value="Other">Other</option>
-                        </select>
+                        <div style="display: flex; gap: 0.5rem; align-items: center;">
+                            <select id="productCategory" name="productCategory" style="flex: 1;">
+                                <option value="">Select Category</option>
+                            </select>
+                            <button type="button" class="btn btn-secondary" onclick="toggleNewCategoryInput()" style="padding: 0.75rem 1rem; margin: 0; white-space: nowrap;">+ New</button>
+                        </div>
+                        <div id="newCategoryRow" style="display: none; margin-top: 0.5rem; gap: 0.5rem; align-items: center;">
+                            <input type="text" id="newCategoryInput" placeholder="Enter new category..." onkeydown="if(event.key==='Enter'){event.preventDefault();addCustomCategory();}" style="flex: 1;">
+                            <button type="button" class="btn btn-success" onclick="addCustomCategory()" style="padding: 0.75rem 1rem; margin: 0;">Add</button>
+                        </div>
                     </div>
                     <div class="form-group">
                         <label>Color:</label>
-                        <input type="text" id="productColor" name="productColor" required>
+                        <input type="text" id="productColor" name="productColor">
                     </div>
                 </div>
                 <div class="form-row">
                     <div class="form-group">
                         <label>Purchase Price:</label>
-                        <input type="number" id="purchasePrice" step="0.01" required>
+                        <input type="number" id="purchasePrice" step="0.01">
                     </div>
                     <div class="form-group">
                         <label>Selling Price:</label>
-                        <input type="number" id="sellingPrice" step="0.01" required>
+                        <input type="number" id="sellingPrice" step="0.01">
                     </div>
                 </div>
                 <div class="form-row">
                     <div class="form-group">
                         <label>Quantity:</label>
-                        <input type="number" id="productQuantity" required>
+                        <input type="number" id="productQuantity">
                     </div>
                     <div class="form-group">
                         <label>Supplier:</label>
-                        <input type="text" id="productSupplier">
+                        <select id="productSupplier">
+                            <option value="">None</option>
+                        </select>
                     </div>
                 </div>
                 <div class="form-row">
@@ -1790,6 +1871,48 @@ body.dark-mode {
                 </div>
                 <button type="submit" class="btn">➕ Add Product</button>
             </form>
+
+            <div class="product-card" style="margin-top: 1.25rem; margin-bottom: 1.25rem; padding: 1rem 1.25rem;">
+                <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem;">
+                    <div>
+                        <strong style="font-size: 0.95rem;">🏷️ Barcode Label Size (mm)</strong>
+                        <div style="font-size: 0.8rem; color: var(--text-secondary);">Text &amp; barcode scale automatically to fit your label.</div>
+                    </div>
+                    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;">
+                        <label for="labelWidthMm" style="margin: 0; font-size: 0.75rem;">W (mm)</label>
+                        <input type="number" id="labelWidthMm" value="50" min="25" max="120" step="1" onchange="saveLabelSize()" style="width: 74px; padding: 0.45rem 0.6rem;">
+                        <label for="labelHeightMm" style="margin: 0; font-size: 0.75rem;">H (mm)</label>
+                        <input type="number" id="labelHeightMm" value="25" min="15" max="120" step="1" onchange="saveLabelSize()" style="width: 74px; padding: 0.45rem 0.6rem;">
+                        <button type="button" class="btn btn-secondary" style="padding: 0.45rem 0.75rem; font-size: 0.75rem;" onclick="setLabelPreset(50, 25)">50×25</button>
+                        <button type="button" class="btn btn-secondary" style="padding: 0.45rem 0.75rem; font-size: 0.75rem;" onclick="setLabelPreset(55, 30)">55×30</button>
+                        <button type="button" class="btn btn-secondary" style="padding: 0.45rem 0.75rem; font-size: 0.75rem;" onclick="setLabelPreset(55, 40)">55×40</button>
+                    </div>
+                </div>
+                <div style="margin-top: 0.85rem; padding-top: 0.85rem; border-top: 1px solid var(--border-color); display: flex; flex-wrap: wrap; align-items: center; gap: 0.9rem;">
+                    <span style="font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.04em;">Print on Label:</span>
+                    <label style="display: inline-flex; align-items: center; gap: 0.35rem; margin: 0; text-transform: none; letter-spacing: 0; font-size: 0.85rem; cursor: pointer;">
+                        <input type="checkbox" id="printShowStore" checked onchange="saveLabelFields()" style="width: auto;"> Store Name
+                    </label>
+                    <label style="display: inline-flex; align-items: center; gap: 0.35rem; margin: 0; text-transform: none; letter-spacing: 0; font-size: 0.85rem; cursor: pointer;">
+                        <input type="checkbox" id="printShowName" checked onchange="saveLabelFields()" style="width: auto;"> Product Name
+                    </label>
+                    <label style="display: inline-flex; align-items: center; gap: 0.35rem; margin: 0; text-transform: none; letter-spacing: 0; font-size: 0.85rem; cursor: pointer;">
+                        <input type="checkbox" id="printShowCategory" onchange="saveLabelFields()" style="width: auto;"> Category
+                    </label>
+                    <label style="display: inline-flex; align-items: center; gap: 0.35rem; margin: 0; text-transform: none; letter-spacing: 0; font-size: 0.85rem; cursor: pointer;">
+                        <input type="checkbox" id="printShowSize" checked onchange="saveLabelFields()" style="width: auto;"> Size
+                    </label>
+                    <label style="display: inline-flex; align-items: center; gap: 0.35rem; margin: 0; text-transform: none; letter-spacing: 0; font-size: 0.85rem; cursor: pointer;">
+                        <input type="checkbox" id="printShowColor" checked onchange="saveLabelFields()" style="width: auto;"> Color
+                    </label>
+                    <label style="display: inline-flex; align-items: center; gap: 0.35rem; margin: 0; text-transform: none; letter-spacing: 0; font-size: 0.85rem; cursor: pointer;">
+                        <input type="checkbox" id="printShowPrice" checked onchange="saveLabelFields()" style="width: auto;"> Price (MRP)
+                    </label>
+                    <label style="display: inline-flex; align-items: center; gap: 0.35rem; margin: 0; text-transform: none; letter-spacing: 0; font-size: 0.85rem; cursor: pointer;">
+                        <input type="checkbox" id="printShowBarcode" checked onchange="saveLabelFields()" style="width: auto;"> Barcode
+                    </label>
+                </div>
+            </div>
 
             <div class="search-bar">
                 <span class="search-icon">🔍</span>
@@ -2131,6 +2254,54 @@ body.dark-mode {
     let suppliers = [];
     let returnsArr = [];
     let currentInvoiceItems = [];
+    let customCategories = [];
+
+    async function loadCategories() {
+      customCategories = await readDeviceTable('categories', []);
+      renderCategoryOptions();
+    }
+
+    function renderCategoryOptions(selectedValue) {
+      const select = document.getElementById('productCategory');
+      if (!select) return;
+      const current = selectedValue !== undefined ? selectedValue : select.value;
+      const allCats = new Set(customCategories);
+      products.forEach(p => {
+        if (p.category && p.category !== 'Uncategorized') allCats.add(p.category);
+      });
+      const sorted = Array.from(allCats).sort((a, b) => a.localeCompare(b));
+      select.innerHTML = '<option value="">Select Category</option>' +
+        sorted.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+      if (current && allCats.has(current)) select.value = current;
+    }
+
+    function toggleNewCategoryInput() {
+      const row = document.getElementById('newCategoryRow');
+      const input = document.getElementById('newCategoryInput');
+      if (!row) return;
+      const isHidden = row.style.display === 'none' || !row.style.display;
+      row.style.display = isHidden ? 'flex' : 'none';
+      if (isHidden && input) input.focus();
+    }
+
+    function addCustomCategory() {
+      const input = document.getElementById('newCategoryInput');
+      const row = document.getElementById('newCategoryRow');
+      if (!input) return;
+      const name = input.value.trim();
+      if (!name) {
+        showToast('warning', 'Empty Category', 'Please enter a category name.');
+        return;
+      }
+      if (!customCategories.some(c => c.toLowerCase() === name.toLowerCase())) {
+        customCategories.push(name);
+        writeLocalStore('categories', customCategories);
+      }
+      renderCategoryOptions(name);
+      input.value = '';
+      if (row) row.style.display = 'none';
+      showToast('success', 'Category Added', `"${name}" added to category list.`, 2500);
+    }
     let html5QrCode = null;
     let usingLocalFallback = false;
     let confirmResolver = null;
@@ -2139,11 +2310,14 @@ body.dark-mode {
       const btn = document.getElementById('authActionBtn');
       if (!badge || !btn) return;
       if (usingLocalFallback || !supabaseClient) {
-        badge.textContent = '💾 Local Storage Mode';
+        badge.textContent = '🗄️ Local Device DB (SoniyaDressesDB)';
         btn.style.display = 'inline-block';
         btn.onclick = async () => {
           usingLocalFallback = false;
-          await reloadAllData();
+          if (navigator.storage && typeof navigator.storage.persist === 'function') {
+        try { await navigator.storage.persist(); } catch (e) {}
+      }
+      await reloadAllData();
           updateAuthUI();
         };
       } else {
@@ -2157,17 +2331,12 @@ body.dark-mode {
     }
 
     function generateInvoiceNumber() {
-      const year = new Date().getFullYear();
-      const prefix = `SD-${year}-`;
-      let maxSeq = 0;
+      let maxNum = 0;
       invoices.forEach(inv => {
-        const num = String(inv.invoice_number || '');
-        if (num.startsWith(prefix)) {
-          const parsed = parseInt(num.slice(prefix.length), 10);
-          if (!isNaN(parsed) && parsed > maxSeq) maxSeq = parsed;
-        }
+        const n = parseInt(inv.invoice_number, 10);
+        if (!isNaN(n) && n > maxNum) maxNum = n;
       });
-      return prefix + String(maxSeq + 1).padStart(4, '0');
+      return maxNum + 1;
     }
 
     function compressImage(file, maxWidth = 800, quality = 0.78) {
@@ -2229,12 +2398,109 @@ body.dark-mode {
       }
     }
 
+    // Real on-device IndexedDB database ("SoniyaDressesDB") for high-capacity offline storage
+    let localDBPromise = null;
+    function openLocalDB() {
+      if (localDBPromise) return localDBPromise;
+      localDBPromise = new Promise((resolve) => {
+        if (!window.indexedDB) {
+          resolve(null);
+          return;
+        }
+        try {
+          const req = window.indexedDB.open('SoniyaDressesDB', 1);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            ['products', 'suppliers', 'invoices', 'expenses', 'returns', 'categories'].forEach(store => {
+              if (!db.objectStoreNames.contains(store)) {
+                db.createObjectStore(store, { keyPath: 'id' });
+              }
+            });
+          };
+          req.onsuccess = (e) => resolve(e.target.result);
+          req.onerror = () => resolve(null);
+        } catch (e) {
+          resolve(null);
+        }
+      });
+      return localDBPromise;
+    }
+
+    async function readDeviceTable(table, fallback = []) {
+      const db = await openLocalDB();
+      if (db) {
+        try {
+          const rows = await new Promise((resolve) => {
+            const tx = db.transaction(table, 'readonly');
+            const req = tx.objectStore(table).getAll();
+            req.onsuccess = () => resolve(req.result || []);
+            req.onerror = () => resolve(null);
+          });
+          if (Array.isArray(rows) && rows.length > 0) {
+            return table === 'categories' ? rows.map(r => r.name) : rows;
+          }
+        } catch (e) {}
+      }
+      return readLocalStore(table, fallback);
+    }
+
+    function formatBytes(bytes) {
+      if (!bytes || bytes <= 0) return '0 B';
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+      if (bytes < 1024 * 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+      return (bytes / (1024 * 1024 * 1024)).toFixed(2) + ' GB';
+    }
+
+    async function updateStorageUsage() {
+      const badge = document.getElementById('storageUsageBadge');
+      if (!badge) return;
+      const totalRecords = products.length + suppliers.length + invoices.length + expenses.length + returnsArr.length;
+      let appBytes = 0;
+      try {
+        const json = JSON.stringify({ products, suppliers, invoices, expenses, returns: returnsArr, categories: customCategories });
+        appBytes = new Blob([json]).size;
+      } catch (e) {}
+
+      let quotaText = '';
+      if (navigator.storage && typeof navigator.storage.estimate === 'function') {
+        try {
+          const est = await navigator.storage.estimate();
+          if (est && est.quota) {
+            quotaText = ` · Device Limit: ${formatBytes(est.quota)}`;
+          }
+        } catch (e) {}
+      }
+      badge.textContent = `💾 Stored: ${formatBytes(appBytes)} (${totalRecords} records${quotaText})`;
+    }
+
     function writeLocalStore(key, value) {
+      // IndexedDB (SoniyaDressesDB) is primary so there is no 5MB localStorage limit
+      openLocalDB().then((db) => {
+        if (db && Array.isArray(value)) {
+          try {
+            const tx = db.transaction(key, 'readwrite');
+            const store = tx.objectStore(key);
+            store.clear();
+            value.forEach((item, idx) => {
+              if (key === 'categories') {
+                store.put({ id: String(item), name: String(item) });
+              } else {
+                store.put({ ...item, id: item.id || ('local-' + idx + '-' + Date.now()) });
+              }
+            });
+            tx.oncomplete = () => updateStorageUsage();
+          } catch (e) {
+            console.warn('IndexedDB write failed:', e);
+          }
+        }
+      });
+
+      // Mirror small datasets to localStorage silently; ignore 5MB quota errors
       try {
         localStorage.setItem('soniya_' + key, JSON.stringify(value));
-      } catch (e) {
-        console.warn('localStorage write failed:', e);
-      }
+      } catch (e) {}
+      updateStorageUsage();
     }
 
     function showToast(type, title, message, duration = 4500) {
@@ -2344,11 +2610,12 @@ body.dark-mode {
         } catch (err) {
           console.error('loadProducts error', err);
           notifyFallbackOnce();
-          products = readLocalStore('products', []);
+          products = await readDeviceTable('products', []);
         }
       } else {
-        products = readLocalStore('products', []);
+        products = await readDeviceTable('products', []);
       }
+      renderCategoryOptions();
       displayProducts();
       displayInventory();
       displayLowStockAlerts();
@@ -2365,10 +2632,10 @@ body.dark-mode {
         } catch (err) {
           console.error('loadSuppliers error', err);
           notifyFallbackOnce();
-          suppliers = readLocalStore('suppliers', []);
+          suppliers = await readDeviceTable('suppliers', []);
         }
       } else {
-        suppliers = readLocalStore('suppliers', []);
+        suppliers = await readDeviceTable('suppliers', []);
       }
       displaySuppliers();
     }
@@ -2383,10 +2650,10 @@ body.dark-mode {
         } catch (err) {
           console.error('loadExpenses error', err);
           notifyFallbackOnce();
-          expenses = readLocalStore('expenses', []);
+          expenses = await readDeviceTable('expenses', []);
         }
       } else {
-        expenses = readLocalStore('expenses', []);
+        expenses = await readDeviceTable('expenses', []);
       }
       displayExpenses();
       updateDashboard();
@@ -2405,10 +2672,10 @@ body.dark-mode {
         } catch (err) {
           console.error('loadInvoices error', err);
           notifyFallbackOnce();
-          invoices = readLocalStore('invoices', []);
+          invoices = await readDeviceTable('invoices', []);
         }
       } else {
-        invoices = readLocalStore('invoices', []);
+        invoices = await readDeviceTable('invoices', []);
       }
       displayInvoices();
       updateDashboard();
@@ -2424,10 +2691,10 @@ body.dark-mode {
         } catch (err) {
           console.error('loadReturns error', err);
           notifyFallbackOnce();
-          returnsArr = readLocalStore('returns', []);
+          returnsArr = await readDeviceTable('returns', []);
         }
       } else {
-        returnsArr = readLocalStore('returns', []);
+        returnsArr = await readDeviceTable('returns', []);
       }
       displayReturns();
     }
@@ -2441,14 +2708,14 @@ body.dark-mode {
 
       const product = {
         id: productId,
-        name: document.getElementById('productName').value.trim(),
-        category: document.getElementById('productCategory').value,
-        size: document.getElementById('productSize').value,
-        color: document.getElementById('productColor').value.trim(),
+        name: document.getElementById('productName').value.trim() || 'Unnamed Product',
+        category: document.getElementById('productCategory').value || 'Uncategorized',
+        size: document.getElementById('productSize').value || '-',
+        color: document.getElementById('productColor').value.trim() || '-',
         purchase_price: parseFloat(document.getElementById('purchasePrice').value) || 0,
         selling_price: parseFloat(document.getElementById('sellingPrice').value) || 0,
         quantity: parseInt(document.getElementById('productQuantity').value, 10) || 0,
-        supplier: document.getElementById('productSupplier').value.trim() || null,
+        supplier_id: document.getElementById('productSupplier').value || null,
         barcode: generateBarcode(),
         date_added: new Date().toISOString().split('T')[0],
         image: null,
@@ -2491,13 +2758,13 @@ body.dark-mode {
       const product = products.find(p => p.id === productId);
       if (!product) return;
       document.getElementById('productName').value = product.name || '';
-      document.getElementById('productCategory').value = product.category || '';
+      renderCategoryOptions(product.category || '');
       document.getElementById('productSize').value = product.size || '';
       document.getElementById('productColor').value = product.color || '';
       document.getElementById('purchasePrice').value = product.purchase_price ?? '';
       document.getElementById('sellingPrice').value = product.selling_price ?? '';
       document.getElementById('productQuantity').value = product.quantity ?? 0;
-      document.getElementById('productSupplier').value = product.supplier || '';
+      document.getElementById('productSupplier').value = product.supplier_id || '';
       document.getElementById('productThreshold').value = product.min_stock_quantity ?? 5;
 
       const form = document.getElementById('productForm');
@@ -2513,14 +2780,14 @@ body.dark-mode {
 
     async function updateProduct(productId) {
       const values = {
-        name: document.getElementById('productName').value.trim(),
-        category: document.getElementById('productCategory').value,
-        size: document.getElementById('productSize').value,
-        color: document.getElementById('productColor').value.trim(),
+        name: document.getElementById('productName').value.trim() || 'Unnamed Product',
+        category: document.getElementById('productCategory').value || 'Uncategorized',
+        size: document.getElementById('productSize').value || '-',
+        color: document.getElementById('productColor').value.trim() || '-',
         purchase_price: parseFloat(document.getElementById('purchasePrice').value) || 0,
         selling_price: parseFloat(document.getElementById('sellingPrice').value) || 0,
         quantity: parseInt(document.getElementById('productQuantity').value, 10) || 0,
-        supplier: document.getElementById('productSupplier').value.trim() || null,
+        supplier_id: document.getElementById('productSupplier').value || null,
         min_stock_quantity: parseInt(document.getElementById('productThreshold').value, 10) || 5
       };
 
@@ -2674,11 +2941,11 @@ body.dark-mode {
           <p><strong>Category:</strong> ${escapeHtml(product.category || 'Uncategorized')}</p>
           <p><strong>Size:</strong> ${escapeHtml(product.size || '-')} | <strong>Color:</strong> ${escapeHtml(product.color || '-')}</p>
           <p><strong>Price:</strong> ₹${Number(product.selling_price || 0).toFixed(2)} | <strong>Stock:</strong> ${Number(product.quantity || 0)}</p>
-          <p><strong>Supplier:</strong> ${escapeHtml(product.supplier || '-')}</p>
+          <p><strong>Supplier:</strong> ${escapeHtml((suppliers.find(s => s.id === product.supplier_id)?.name) || product.supplier || '-')}</p>
           <div>
             <button class="btn btn-secondary" onclick="editProduct('${escapeHtml(product.id)}')">✏️ Edit</button>
             <button class="btn btn-danger" onclick="deleteProduct('${escapeHtml(product.id)}')">🗑️ Delete</button>
-            <button class="btn btn-info" onclick="printBarcode('barcode-${escapeHtml(product.id)}')">🖨️ Print Barcode</button>
+            <button class="btn btn-info" onclick="printBarcode('barcode-${escapeHtml(product.id)}', '${escapeHtml(product.id)}')">🖨️ Print Barcode</button>
           </div>
         </div>
       `).join('');
@@ -2824,6 +3091,7 @@ body.dark-mode {
         const sellingPrice = Number(product.selling_price) || 0;
         currentInvoiceItems.push({
           productId: productId,
+          barcode: product.barcode || null,
           name: product.name,
           size: product.size,
           color: product.color,
@@ -2925,7 +3193,7 @@ body.dark-mode {
       const paymentMethod = document.getElementById('paymentMethod')?.value || 'Cash';
 
       const invoiceObj = {
-        invoice_number: invoiceNumber,
+        invoice_number: resolvedInvoiceNumber,
         customer_name: customerName,
         customer_phone: customerPhone,
         payment_method: paymentMethod,
@@ -2938,32 +3206,23 @@ body.dark-mode {
       let invoiceId = makeUUID();
       const invoiceDate = new Date().toISOString();
 
+      let resolvedInvoiceNumber = invoiceNumber;
       if (supabaseClient && !usingLocalFallback) {
         try {
-          let insertRes = await supabaseClient.from('invoices').insert([{
-            invoice_number: invoiceObj.invoice_number,
-            customer_name: invoiceObj.customer_name,
-            customer_phone: invoiceObj.customer_phone,
-            payment_method: invoiceObj.payment_method,
+          const { data: invoiceData, error: invoiceError } = await supabaseClient.from('invoices').insert([{
             subtotal: invoiceObj.subtotal,
             discount: invoiceObj.discount,
             total: invoiceObj.total
-          }]).select('id').single();
-          if (insertRes.error) {
-            insertRes = await supabaseClient.from('invoices').insert([{
-              subtotal: invoiceObj.subtotal,
-              discount: invoiceObj.discount,
-              total: invoiceObj.total
-            }]).select('id').single();
-          }
-          const { data: invoiceData, error: invoiceError } = insertRes;
+          }]).select('id, invoice_number').single();
           if (invoiceError) throw invoiceError;
           invoiceId = invoiceData.id;
+          if (invoiceData.invoice_number != null) resolvedInvoiceNumber = invoiceData.invoice_number;
 
           const items = invoiceObj.items.map(i => ({
             invoice_id: invoiceId,
             product_id: i.productId,
-            name: i.name,
+            product_name: i.name,
+            sku_or_barcode: i.barcode || null,
             size: i.size,
             color: i.color,
             price: i.price,
@@ -3015,7 +3274,7 @@ body.dark-mode {
 
       showPrintModal({
         id: invoiceId,
-        invoice_number: invoiceNumber,
+        invoice_number: resolvedInvoiceNumber,
         customer_name: customerName,
         customer_phone: customerPhone,
         payment_method: paymentMethod,
@@ -3027,7 +3286,7 @@ body.dark-mode {
       });
       clearBilling();
       updateDashboard();
-      showToast('success', 'Invoice Generated', `Invoice ${invoiceNumber} created.`);
+      showToast('success', 'Invoice Generated', `Invoice #${resolvedInvoiceNumber} created.`);
     }
 
     function saveInvoiceLocally(invoiceId, invoiceDate, invoiceObj) {
@@ -3054,7 +3313,8 @@ body.dark-mode {
         total: invoiceObj.total,
         invoice_items: invoiceObj.items.map(i => ({
           product_id: i.productId,
-          name: i.name,
+          product_name: i.name,
+          sku_or_barcode: i.barcode || null,
           size: i.size,
           color: i.color,
           price: i.price,
@@ -3112,7 +3372,7 @@ body.dark-mode {
           <div style="text-align:center;margin:10px 0;">${barcodeSvgHtml}</div>
           <hr style="margin:10px 0;">
           ${(invoice.items || []).map(item => `
-            <div class="print-row"><span>${escapeHtml(item.name)}</span><span></span></div>
+            <div class="print-row"><span>${escapeHtml(item.product_name || item.name)}</span><span></span></div>
             <div class="print-row" style="font-size:10px;"><span>${escapeHtml(item.size || '')}, ${escapeHtml(item.color || '')}</span><span></span></div>
             <div class="print-row"><span>${Number(item.quantity) || 0} x ₹${Number(item.price) || 0}</span><span>₹${(Number(item.total) || 0).toFixed(2)}</span></div>
           `).join('')}
@@ -3457,6 +3717,14 @@ body.dark-mode {
     }
 
     function displaySuppliers() {
+      const supSelect = document.getElementById('productSupplier');
+      if (supSelect) {
+        const currentVal = supSelect.value;
+        supSelect.innerHTML = '<option value="">None</option>' + suppliers.map(s =>
+          `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)}</option>`
+        ).join('');
+        supSelect.value = currentVal;
+      }
       const container = document.getElementById('suppliersList');
       if (!container) return;
       const suppliersGrid = container.querySelector('.product-grid');
@@ -3567,6 +3835,7 @@ body.dark-mode {
       document.getElementById('totalProfit').textContent = '₹' + totalProfit.toFixed(2);
 
       displayBestSellingProducts();
+      updateStorageUsage();
     }
 
     function parseLocalDateInput(val) {
@@ -3647,7 +3916,7 @@ body.dark-mode {
         const items = inv.invoice_items || [];
         items.forEach(item => {
           const product = productById.get(item.product_id || item.productId);
-          const productName = item.name || product?.name || 'Unknown product';
+          const productName = item.product_name || item.name || product?.name || 'Unknown product';
           const productCategory = product?.category || 'Uncategorized';
           const productQuantity = Number(item.quantity) || 0;
           const productPrice = Number(item.price) || 0;
@@ -3814,7 +4083,7 @@ body.dark-mode {
             <p><strong>Price:</strong> ₹${Number(product.selling_price || 0).toFixed(2)}</p>
             <p><strong>Stock:</strong> ${Number(product.quantity) || 0}</p>
             <button class="btn" onclick="addProductToInvoice('${escapeHtml(product.id)}')">➕ Add to Invoice</button>
-            <button class="btn btn-info" onclick="printBarcode('scanned-barcode')">🖨️ Print Barcode</button>
+            <button class="btn btn-info" onclick="printBarcode('scanned-barcode', '${escapeHtml(product.id)}')">🖨️ Print Barcode</button>
           </div>
         `;
         if (typeof JsBarcode === 'function' && product.barcode) {
@@ -3879,6 +4148,135 @@ body.dark-mode {
 
       XLSX.writeFile(workbook, 'Soniya_Dresses_Report.xlsx');
       showToast('success', 'Export Complete', 'Downloaded Soniya_Dresses_Report.xlsx');
+    }
+
+    function sqlVal(v) {
+      if (v === null || v === undefined || v === '') return 'NULL';
+      if (typeof v === 'number') return Number.isFinite(v) ? String(v) : 'NULL';
+      if (typeof v === 'boolean') return v ? 'TRUE' : 'FALSE';
+      return "'" + String(v).replace(/'/g, "''") + "'";
+    }
+
+    function exportToSQL() {
+      const lines = [];
+      lines.push('-- Soniya Dresses Offline & Cloud Backup');
+      lines.push('-- Generated: ' + new Date().toISOString());
+      lines.push('BEGIN;');
+      lines.push('');
+
+      suppliers.forEach(s => {
+        lines.push(
+          `INSERT INTO public.suppliers (id, name, contact_person, contact_info, created_at) VALUES (${sqlVal(s.id)}, ${sqlVal(s.name)}, ${sqlVal(s.contact_person)}, ${sqlVal(s.contact_info)}, ${sqlVal(s.created_at || new Date().toISOString())}) ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, contact_person = EXCLUDED.contact_person, contact_info = EXCLUDED.contact_info;`
+        );
+      });
+
+      products.forEach(p => {
+        lines.push(
+          `INSERT INTO public.products (id, name, category, size, color, supplier_id, barcode, purchase_price, selling_price, quantity, min_stock_quantity, image, date_added) VALUES (${sqlVal(p.id)}, ${sqlVal(p.name)}, ${sqlVal(p.category || 'Uncategorized')}, ${sqlVal(p.size)}, ${sqlVal(p.color)}, ${sqlVal(p.supplier_id)}, ${sqlVal(p.barcode)}, ${sqlVal(Number(p.purchase_price) || 0)}, ${sqlVal(Number(p.selling_price) || 0)}, ${sqlVal(parseInt(p.quantity, 10) || 0)}, ${sqlVal(parseInt(p.min_stock_quantity, 10) || 5)}, ${sqlVal(p.image)}, ${sqlVal(p.date_added || new Date().toISOString())}) ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, category = EXCLUDED.category, size = EXCLUDED.size, color = EXCLUDED.color, supplier_id = EXCLUDED.supplier_id, purchase_price = EXCLUDED.purchase_price, selling_price = EXCLUDED.selling_price, quantity = EXCLUDED.quantity, min_stock_quantity = EXCLUDED.min_stock_quantity, image = EXCLUDED.image;`
+        );
+      });
+
+      invoices.forEach(inv => {
+        lines.push(
+          `INSERT INTO public.invoices (id, date, subtotal, discount, total, customer_name, customer_phone, payment_method) VALUES (${sqlVal(inv.id)}, ${sqlVal(inv.date || new Date().toISOString())}, ${sqlVal(Number(inv.subtotal) || 0)}, ${sqlVal(Number(inv.discount) || 0)}, ${sqlVal(Number(inv.total) || 0)}, ${sqlVal(inv.customer_name || null)}, ${sqlVal(inv.customer_phone || null)}, ${sqlVal(inv.payment_method || 'Cash')}) ON CONFLICT (id) DO NOTHING;`
+        );
+        (inv.invoice_items || []).forEach(it => {
+          lines.push(
+            `INSERT INTO public.invoice_items (id, invoice_id, product_id, product_name, sku_or_barcode, size, color, price, purchase_price, quantity, discount, total) VALUES (${sqlVal(it.id || makeUUID())}, ${sqlVal(inv.id)}, ${sqlVal(it.product_id || it.productId)}, ${sqlVal(it.product_name || it.name || 'Product')}, ${sqlVal(it.sku_or_barcode || it.barcode || null)}, ${sqlVal(it.size)}, ${sqlVal(it.color)}, ${sqlVal(Number(it.price) || 0)}, ${sqlVal(Number(it.purchase_price ?? it.purchasePrice) || 0)}, ${sqlVal(Math.max(1, parseInt(it.quantity, 10) || 1))}, ${sqlVal(Number(it.discount) || 0)}, ${sqlVal(Number(it.total) || 0)}) ON CONFLICT (id) DO NOTHING;`
+          );
+        });
+      });
+
+      expenses.forEach(e => {
+        lines.push(
+          `INSERT INTO public.expenses (id, date, category, description, amount) VALUES (${sqlVal(e.id)}, ${sqlVal(e.date)}, ${sqlVal(e.category)}, ${sqlVal(e.description)}, ${sqlVal(Number(e.amount) || 0)}) ON CONFLICT (id) DO NOTHING;`
+        );
+      });
+
+      returnsArr.forEach(r => {
+        lines.push(
+          `INSERT INTO public.returns (id, date, product_id, product_name, barcode, quantity, reason, credit_amount) VALUES (${sqlVal(r.id)}, ${sqlVal(r.date || new Date().toISOString())}, ${sqlVal(r.product_id)}, ${sqlVal(r.product_name)}, ${sqlVal(r.barcode)}, ${sqlVal(Math.max(1, parseInt(r.quantity, 10) || 1))}, ${sqlVal(r.reason)}, ${sqlVal(Number(r.credit_amount) || 0)}) ON CONFLICT (id) DO NOTHING;`
+        );
+      });
+
+      lines.push('');
+      lines.push('COMMIT;');
+      lines.push('');
+      const payload = {
+        products,
+        suppliers,
+        invoices,
+        expenses,
+        returns: returnsArr,
+        categories: customCategories
+      };
+      // Embedded JSON comment for 1-click offline restore inside the browser app
+      lines.push('/* SONIYA_BACKUP_JSON:' + JSON.stringify(payload).replace(/\*\//g, '* /') + ' */');
+
+      const blob = new Blob([lines.join('\n')], { type: 'application/sql;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Soniya_Dresses_data.sql';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('success', 'SQL Saved', 'Downloaded Soniya_Dresses_data.sql with all your data.');
+    }
+
+    function importFromSQL() {
+      const el = document.getElementById('sqlFile');
+      if (el) el.click();
+    }
+
+    async function handleSQLImport(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const match = text.match(/\/\*\s*SONIYA_BACKUP_JSON:([\s\S]*?)\s*\*\//);
+        if (!match) {
+          showToast('error', 'Unsupported SQL File', 'Please select a Soniya_Dresses_data.sql file exported by this app.');
+          return;
+        }
+        const data = JSON.parse(match[1]);
+        const confirmed = await showConfirmModal(
+          'Restore Offline SQL Backup',
+          `Restore ${data.products?.length || 0} products, ${data.invoices?.length || 0} invoices, ${data.expenses?.length || 0} expenses, and ${data.suppliers?.length || 0} suppliers to this device?`
+        );
+        if (!confirmed) return;
+
+        products = Array.isArray(data.products) ? data.products : [];
+        suppliers = Array.isArray(data.suppliers) ? data.suppliers : [];
+        invoices = Array.isArray(data.invoices) ? data.invoices : [];
+        expenses = Array.isArray(data.expenses) ? data.expenses : [];
+        returnsArr = Array.isArray(data.returns) ? data.returns : [];
+        customCategories = Array.isArray(data.categories) ? data.categories : [];
+
+        writeLocalStore('products', products);
+        writeLocalStore('suppliers', suppliers);
+        writeLocalStore('invoices', invoices);
+        writeLocalStore('expenses', expenses);
+        writeLocalStore('returns', returnsArr);
+        writeLocalStore('categories', customCategories);
+
+        renderCategoryOptions();
+        displaySuppliers();
+        displayProducts();
+        displayInventory();
+        displayLowStockAlerts();
+        displayInvoices();
+        displayExpenses();
+        displayReturns();
+        updateDashboard();
+        showToast('success', 'Backup Restored', 'All data from Soniya_Dresses_data.sql loaded locally.');
+      } catch (err) {
+        console.error('SQL import error:', err);
+        showToast('error', 'Restore Failed', 'Could not read Soniya_Dresses_data.sql.');
+      } finally {
+        event.target.value = '';
+      }
     }
 
     function importFromExcel() {
@@ -3947,23 +4345,204 @@ body.dark-mode {
       event.target.value = '';
     }
 
-    function printBarcode(barcodeId) {
+    function getLabelSize() {
+      let w = parseFloat(document.getElementById('labelWidthMm')?.value);
+      let h = parseFloat(document.getElementById('labelHeightMm')?.value);
+      if (!w || w < 25) w = 50;
+      if (!h || h < 15) h = 25;
+      return { width: w, height: h };
+    }
+
+    function saveLabelSize() {
+      const { width, height } = getLabelSize();
+      try {
+        localStorage.setItem('soniya_label_size', JSON.stringify({ width, height }));
+      } catch (e) {}
+    }
+
+    function setLabelPreset(width, height) {
+      const wInput = document.getElementById('labelWidthMm');
+      const hInput = document.getElementById('labelHeightMm');
+      if (wInput) wInput.value = width;
+      if (hInput) hInput.value = height;
+      saveLabelSize();
+      showToast('success', 'Label Size Updated', `Set to ${width}mm × ${height}mm`, 2500);
+    }
+
+    function loadLabelSize() {
+      try {
+        const saved = localStorage.getItem('soniya_label_size');
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed.width && document.getElementById('labelWidthMm')) {
+            document.getElementById('labelWidthMm').value = parsed.width;
+          }
+          if (parsed.height && document.getElementById('labelHeightMm')) {
+            document.getElementById('labelHeightMm').value = parsed.height;
+          }
+        }
+      } catch (e) {}
+      loadLabelFields();
+    }
+
+    function getLabelFields() {
+      return {
+        store: document.getElementById('printShowStore')?.checked ?? true,
+        name: document.getElementById('printShowName')?.checked ?? true,
+        category: document.getElementById('printShowCategory')?.checked ?? false,
+        size: document.getElementById('printShowSize')?.checked ?? true,
+        color: document.getElementById('printShowColor')?.checked ?? true,
+        price: document.getElementById('printShowPrice')?.checked ?? true,
+        barcode: document.getElementById('printShowBarcode')?.checked ?? true
+      };
+    }
+
+    function saveLabelFields() {
+      try {
+        localStorage.setItem('soniya_label_fields', JSON.stringify(getLabelFields()));
+      } catch (e) {}
+    }
+
+    function loadLabelFields() {
+      try {
+        const saved = localStorage.getItem('soniya_label_fields');
+        if (!saved) return;
+        const f = JSON.parse(saved);
+        const map = {
+          printShowStore: f.store,
+          printShowName: f.name,
+          printShowCategory: f.category,
+          printShowSize: f.size,
+          printShowColor: f.color,
+          printShowPrice: f.price,
+          printShowBarcode: f.barcode
+        };
+        Object.entries(map).forEach(([id, val]) => {
+          const el = document.getElementById(id);
+          if (el && typeof val === 'boolean') el.checked = val;
+        });
+      } catch (e) {}
+    }
+
+    function printBarcode(barcodeId, productId) {
       const barcodeSvg = document.getElementById(barcodeId);
       if (!barcodeSvg) {
         showToast('error', 'Barcode Not Found', 'No barcode element to print.');
         return;
       }
-      const printWindow = window.open('', '_blank');
+      const product = productId ? products.find(p => p.id === productId) : null;
+      const printWindow = window.open('', '_blank', 'width=360,height=320');
       if (!printWindow) {
-        showToast('warning', 'Popup Blocked', 'Allow popups to print barcodes.');
+        showToast('warning', 'Popup Blocked', 'Allow popups to print barcode labels.');
         return;
       }
-      printWindow.document.write('<html><head><title>Print Barcode</title>');
-      printWindow.document.write('<style>@media print{body{margin:0;padding:10mm;display:flex;justify-content:center;align-items:center;min-height:100vh;}svg{width:100%;height:auto;max-width:250px;}}</style>');
-      printWindow.document.write('</head><body></body></html>');
+
+      const { width, height } = getLabelSize();
+      // Scale relative to 50mm x 25mm baseline
+      const scale = Math.min(2.4, Math.max(0.6, Math.min(width / 50, height / 25)));
+      const padMm = (1.2 * scale).toFixed(2);
+      const storePt = (7 * scale).toFixed(1);
+      const namePt = (6.8 * scale).toFixed(1);
+      const metaPt = (5.6 * scale).toFixed(1);
+      const pricePt = (7.5 * scale).toFixed(1);
+      const barcodeMaxW = Math.max(20, width - 4).toFixed(1);
+      const barcodeMaxH = Math.max(7, height * 0.42).toFixed(1);
+
+      const fields = getLabelFields();
+      const name = (fields.name && product) ? escapeHtml(product.name || 'Product') : (fields.name ? 'Product Label' : '');
+      const metaParts = [];
+      if (fields.category && product && product.category && product.category !== 'Uncategorized') metaParts.push(escapeHtml(product.category));
+      if (fields.size && product && product.size && product.size !== '-') metaParts.push('Size: ' + escapeHtml(product.size));
+      if (fields.color && product && product.color && product.color !== '-') metaParts.push(escapeHtml(product.color));
+      const metaLine = metaParts.join(' | ');
+      const priceLine = (fields.price && product) ? 'MRP: ₹' + (Number(product.selling_price) || 0).toFixed(2) : '';
+
+      printWindow.document.write(`<!DOCTYPE html>
+<html>
+<head>
+  <title>Print Label (${width}mm × ${height}mm)</title>
+  <style>
+    @page { size: ${width}mm ${height}mm; margin: 0; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: ${width}mm;
+      height: ${height}mm;
+      font-family: Arial, Helvetica, sans-serif;
+      color: #000;
+      background: #fff;
+      overflow: hidden;
+    }
+    .label-box {
+      width: ${width}mm;
+      height: ${height}mm;
+      padding: ${padMm}mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      text-align: center;
+      border: 1px dashed #bbb;
+    }
+    @media print {
+      .label-box { border: none; }
+    }
+    .store-name {
+      font-size: ${storePt}pt;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+      line-height: 1.05;
+    }
+    .product-name {
+      font-size: ${namePt}pt;
+      font-weight: 600;
+      line-height: 1.1;
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .product-meta {
+      font-size: ${metaPt}pt;
+      color: #111;
+      line-height: 1.05;
+    }
+    .product-price {
+      font-size: ${pricePt}pt;
+      font-weight: 700;
+      line-height: 1.05;
+    }
+    .barcode-wrap {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .barcode-wrap svg {
+      width: auto;
+      max-width: ${barcodeMaxW}mm;
+      max-height: ${barcodeMaxH}mm;
+      height: auto;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="label-box">
+    ${fields.store ? '<div class="store-name">Soniya Dresses</div>' : ''}
+    ${name ? `<div class="product-name">${name}</div>` : ''}
+    ${metaLine ? `<div class="product-meta">${metaLine}</div>` : ''}
+    ${priceLine ? `<div class="product-price">${priceLine}</div>` : ''}
+    ${fields.barcode ? '<div class="barcode-wrap" id="labelBarcodeWrap"></div>' : ''}
+  </div>
+</body>
+</html>`);
       printWindow.document.close();
-      const clonedSvg = barcodeSvg.cloneNode(true);
-      printWindow.document.body.appendChild(clonedSvg);
+      if (fields.barcode) {
+        const clonedSvg = barcodeSvg.cloneNode(true);
+        const wrap = printWindow.document.getElementById('labelBarcodeWrap');
+        if (wrap) wrap.appendChild(clonedSvg);
+      }
       printWindow.focus();
       printWindow.print();
     }
@@ -3985,6 +4564,10 @@ body.dark-mode {
       if (tabName === 'suppliers') displaySuppliers();
       updateBreadcrumbs(tabName);
       selectedTab.style.animation = 'slideUp 0.4s ease-out';
+      if (window.innerWidth <= 1024) {
+        const sidebar = document.getElementById('sidebar');
+        if (sidebar) sidebar.classList.remove('show');
+      }
     }
 
     function searchInvoices() { displayInvoices(); }
@@ -4080,6 +4663,8 @@ body.dark-mode {
       });
 
       setupFormAutoSave('productForm', ['productName', 'productCategory', 'productSize', 'productColor']);
+      loadLabelSize();
+      await loadCategories();
 
       await reloadAllData();
       updateAuthUI();
