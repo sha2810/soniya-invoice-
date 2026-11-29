@@ -2039,105 +2039,14 @@ body.dark-mode {
         </div>
     </div>
 
-    <!-- External libs -->
+   <!-- External libs -->
     <script src="https://unpkg.com"></script>
 
     <script>
-    /*
-     * ------------------------
-     *  supabaseClient + STORAGE HTML
-     * ------------------------
-     *
-     * 1) SQL schemas (run in supabaseClient SQL editor)
-     *
-     * -- Enable the extension for gen_random_uuid() if needed:
-     * create extension if not exists "pgcrypto";
-     *
-     * create table products (
-     *   id uuid primary key default gen_random_uuid(),
-     *   name text not null,
-     *   category text not null,
-     *   size text,
-     *   color text,
-     *   purchase_price numeric,
-     *   selling_price numeric,
-     *   quantity int default 0,
-     *   supplier text,
-     *   barcode text unique,
-     *   date_added date default now(),
-     *   image text,
-     *   min_stock_quantity int default 5
-     * );
-     *
-     * create table suppliers (
-     *   id uuid primary key default gen_random_uuid(),
-     *   name text not null,
-     *   contact_person text,
-     *   contact_info text
-     * );
-     *
-     * create table invoices (
-     *   id uuid primary key default gen_random_uuid(),
-     *   invoice_number serial unique,
-     *   date timestamptz default now(),
-     *   subtotal numeric,
-     *   discount numeric,
-     *   total numeric
-     * );
-     *
-     * create table invoice_items (
-     *   id uuid primary key default gen_random_uuid(),
-     *   invoice_id uuid references invoices(id) on delete cascade,
-     *   product_id uuid references products(id),
-     *   name text,
-     *   size text,
-     *   color text,
-     *   price numeric,
-     *   purchase_price numeric,
-     *   quantity int,
-     *   discount numeric,
-     *   total numeric
-     * );
-     *
-     * create table expenses (
-     *   id uuid primary key default gen_random_uuid(),
-     *   date date not null,
-     *   category text not null,
-     *   description text,
-     *   amount numeric not null
-     * );
-     *
-     * create table returns (
-     *   id uuid primary key default gen_random_uuid(),
-     *   date timestamptz default now(),
-     *   product_id uuid references products(id),
-     *   product_name text,
-     *   barcode text,
-     *   quantity int,
-     *   reason text,
-     *   credit_amount numeric
-     * );
-     *
-     * 2) Create a Storage Bucket in supabaseClient named: product-images
-     *    Make it public (or configure signed URLs and adapt code).
-     *
-     * ------------------------
-     * Replace the two placeholders below with:
-     *   SUPABASE_URL and SUPABASE_KEY (anon public API key)
-     * ------------------------
-     */
-
-    const SUPABASE_URL = "https://fmxrnqaauabwpgqibbgo.supabaseClient.co"; // <-- replace
-    const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZteHJucWFhdWFid3BncWliYmdvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTY1NTQxMjMsImV4cCI6MjA3MjEzMDEyM30.nSPmqoXZa4htX0_h7jOCW0XrHzomFbEZFkZSchvU7bk"; // <-- replace (anon key)
+    const SUPABASE_URL = "https://supabase.co";
+    const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZteHJucWFhdWFid3BncWliYmdvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTY1NTQxMjMsImV4cCI6MjA3MjEzMDEyM30.nSPmqoXZa4htX0_h7jOCW0XrHzomFbEZFkZSchvU7bk";
     const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-
-    // Application state arrays (populated from supabaseClient)
-    let products = [];
-    let invoices = [];
-    let expenses = [];
-    let returnsArr = [];
-    let suppliers = [];
     let currentInvoiceItems = [];
     let invoiceCounter = 1; // not used for ID; invoices use uuid; kept for UI compatibility
    
