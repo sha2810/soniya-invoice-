@@ -2367,8 +2367,6 @@ body.dark-mode {
             </div> <!-- Close main-content -->
         </div> <!-- Close app-layout -->
 
-    <div id="directPrintArea"></div>
-
     <div id="confirmModal" class="modal">
         <div class="modal-content" style="max-width: 440px;">
             <span class="close" onclick="resolveConfirmModal(false)">&times;</span>
@@ -3616,6 +3614,9 @@ body.dark-mode {
         window.print();
         return;
       }
+      if (printArea.parentElement !== document.body) {
+        document.body.appendChild(printArea);
+      }
       styleEl.textContent = pageCss;
       printArea.innerHTML = contentHtml;
       document.body.classList.add('is-printing');
@@ -3628,8 +3629,7 @@ body.dark-mode {
       window.addEventListener('afterprint', cleanup);
       setTimeout(() => {
         window.print();
-        setTimeout(cleanup, 1000);
-      }, 50);
+      }, 60);
     }
 
     let connectedUsbDevice = null;
@@ -4988,7 +4988,7 @@ body.dark-mode {
           #directPrintArea .product-meta { font-size: ${metaPt}pt; color: #111; line-height: 1.05; }
           #directPrintArea .product-price { font-size: ${pricePt}pt; font-weight: 700; line-height: 1.05; }
           #directPrintArea .barcode-wrap { width: 100%; display: flex; justify-content: center; align-items: center; }
-          #directPrintArea .barcode-wrap svg { width: auto; max-width: ${barcodeMaxW}mm; max-height: ${barcodeMaxH}mm; height: auto; display: block; }
+          #directPrintArea .barcode-wrap svg { width: ${barcodeMaxW}mm !important; height: ${barcodeMaxH}mm !important; display: block !important; margin: 0 auto !important; }
         }
       `;
       triggerDirectPrint(pageCss, labelHtml);
@@ -5133,5 +5133,6 @@ body.dark-mode {
       showToast('success', 'Welcome!', 'Soniya Dresses system is ready');
     });
     </script>
+    <div id="directPrintArea"></div>
 </body>
 </html>
