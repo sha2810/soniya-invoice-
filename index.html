@@ -887,6 +887,100 @@ body.dark-mode {
             }
         }
 
+        /* --- Mobile Bottom Nav & Drawer Backdrop --- */
+        .mobile-bottom-nav {
+            display: none;
+        }
+
+        .sidebar-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.5);
+            backdrop-filter: blur(2px);
+            z-index: 998;
+        }
+
+        .sidebar-backdrop.show {
+            display: block;
+        }
+
+        @media (max-width: 1024px) {
+            .sidebar.show {
+                position: fixed;
+                top: 0;
+                left: 0;
+                bottom: 0;
+                width: min(82vw, 300px);
+                height: 100vh;
+                overflow-y: auto;
+                z-index: 999;
+                border-radius: 0 var(--radius-2xl) var(--radius-2xl) 0;
+                padding-top: 4rem;
+            }
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding-bottom: 78px;
+            }
+
+            .mobile-bottom-nav {
+                display: flex;
+                position: fixed;
+                bottom: 0;
+                left: 0;
+                right: 0;
+                background: var(--bg-primary);
+                border-top: 1px solid var(--border-color);
+                box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.08);
+                z-index: 997;
+                padding: 0.35rem 0.25rem calc(0.35rem + env(safe-area-inset-bottom, 0px));
+                justify-content: space-around;
+                align-items: center;
+            }
+
+            .mobile-nav-btn {
+                background: none;
+                border: none;
+                color: var(--text-secondary);
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 0.15rem;
+                font-size: 0.7rem;
+                font-weight: 500;
+                padding: 0.35rem 0.5rem;
+                min-width: 56px;
+                min-height: 44px;
+                border-radius: var(--radius-md);
+                cursor: pointer;
+                transition: color 0.2s ease, background-color 0.2s ease;
+            }
+
+            .mobile-nav-btn span.m-icon {
+                font-size: 1.2rem;
+                line-height: 1;
+            }
+
+            .mobile-nav-btn.active {
+                color: var(--primary-color);
+                font-weight: 600;
+                background: rgba(99, 102, 241, 0.1);
+            }
+
+            #dashboard .form-group .btn,
+            #billing .form-group .btn {
+                width: 100%;
+                margin: 0.3rem 0;
+            }
+
+            .invoice-total {
+                text-align: center;
+            }
+        }
+
         /* --- Print Styles --- */
         .print-invoice { 
             background: white;
@@ -1594,7 +1688,26 @@ body.dark-mode {
   background: linear-gradient(135deg,#ff9a9e 0%,#fecfef 100%);
   color: #333;
 }
+
+        #directPrintArea {
+            display: none;
+        }
+
+        @media print {
+            body.is-printing > *:not(#directPrintArea) {
+                display: none !important;
+            }
+            body.is-printing {
+                background: #fff !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            body.is-printing #directPrintArea {
+                display: block !important;
+            }
+        }
     </style>
+    <style id="dynamicPrintStyle"></style>
     <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
@@ -1620,10 +1733,35 @@ body.dark-mode {
             </button>
         </div>
 
-        <!-- Mobile Sidebar Toggle -->
-        <button class="sidebar-toggle" onclick="toggleSidebar()">
+        <!-- Mobile Sidebar Toggle & Backdrop -->
+        <button class="sidebar-toggle" onclick="toggleSidebar()" aria-label="Open menu">
             <span>☰</span>
         </button>
+        <div id="sidebarBackdrop" class="sidebar-backdrop" onclick="closeSidebar()"></div>
+
+        <!-- Mobile Bottom Navigation -->
+        <nav class="mobile-bottom-nav" aria-label="Mobile quick navigation">
+            <button type="button" class="mobile-nav-btn active" data-tab="dashboard" onclick="showTab('dashboard', document.querySelector('[onclick*=\'dashboard\']'))">
+                <span class="m-icon">📊</span>
+                <span>Home</span>
+            </button>
+            <button type="button" class="mobile-nav-btn" data-tab="products" onclick="showTab('products', document.querySelector('[onclick*=\'products\']'))">
+                <span class="m-icon">👗</span>
+                <span>Products</span>
+            </button>
+            <button type="button" class="mobile-nav-btn" data-tab="billing" onclick="showTab('billing', document.querySelector('[onclick*=\'billing\']'))">
+                <span class="m-icon">💳</span>
+                <span>Billing</span>
+            </button>
+            <button type="button" class="mobile-nav-btn" data-tab="inventory" onclick="showTab('inventory', document.querySelector('[onclick*=\'inventory\']'))">
+                <span class="m-icon">📦</span>
+                <span>Stock</span>
+            </button>
+            <button type="button" class="mobile-nav-btn" onclick="toggleSidebar()">
+                <span class="m-icon">☰</span>
+                <span>More</span>
+            </button>
+        </nav>
 
         <!-- App Layout with Sidebar -->
         <div class="app-layout">
@@ -1911,6 +2049,21 @@ body.dark-mode {
                     <label style="display: inline-flex; align-items: center; gap: 0.35rem; margin: 0; text-transform: none; letter-spacing: 0; font-size: 0.85rem; cursor: pointer;">
                         <input type="checkbox" id="printShowBarcode" checked onchange="saveLabelFields()" style="width: auto;"> Barcode
                     </label>
+                </div>
+                <div style="margin-top: 0.85rem; padding-top: 0.85rem; border-top: 1px solid var(--border-color); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem;">
+                    <div>
+                        <strong style="font-size: 0.85rem;">🖨️ Label Print Mode</strong>
+                        <div id="labelPrinterStatus" style="font-size: 0.75rem; color: var(--text-secondary);">Browser dialog enabled (works with any printer)</div>
+                    </div>
+                    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem;">
+                        <select id="labelPrintMode" onchange="saveLabelPrintMode()" style="width: auto; min-height: 36px; padding: 0.35rem 0.6rem; font-size: 0.8rem;">
+                            <option value="browser">Browser Print (Any Printer)</option>
+                            <option value="thermal-usb">Zero-Dialog Thermal (USB)</option>
+                            <option value="thermal-serial">Zero-Dialog Thermal (Serial)</option>
+                            <option value="thermal-bt">Zero-Dialog Thermal (Bluetooth)</option>
+                        </select>
+                        <button type="button" id="connectLabelPrinterBtn" class="btn btn-info" onclick="connectThermalPrinter(getLabelPrintMode())" style="display: none; padding: 0.35rem 0.75rem; min-height: 36px; font-size: 0.75rem;">🔌 Connect Printer</button>
+                    </div>
                 </div>
             </div>
 
@@ -2214,6 +2367,8 @@ body.dark-mode {
             </div> <!-- Close main-content -->
         </div> <!-- Close app-layout -->
 
+    <div id="directPrintArea"></div>
+
     <div id="confirmModal" class="modal">
         <div class="modal-content" style="max-width: 440px;">
             <span class="close" onclick="resolveConfirmModal(false)">&times;</span>
@@ -2229,6 +2384,21 @@ body.dark-mode {
     <div id="printModal" class="modal">
         <div class="modal-content">
             <span class="close" onclick="closePrintModal()">&times;</span>
+            <div style="margin-bottom: 0.75rem; padding: 0.75rem 1rem; background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: var(--radius-lg); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem;">
+                <div>
+                    <strong style="font-size: 0.85rem;">🖨️ Print Mode</strong>
+                    <div id="thermalPrinterStatus" style="font-size: 0.75rem; color: var(--text-secondary);">Browser dialog enabled</div>
+                </div>
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem;">
+                    <select id="invoicePrintMode" onchange="savePrintMode()" style="width: auto; min-height: 36px; padding: 0.35rem 0.6rem; font-size: 0.8rem;">
+                        <option value="browser">Browser Print (Any Printer)</option>
+                        <option value="thermal-usb">Zero-Dialog Thermal (USB)</option>
+                        <option value="thermal-serial">Zero-Dialog Thermal (Serial)</option>
+                        <option value="thermal-bt">Zero-Dialog Thermal (Bluetooth)</option>
+                    </select>
+                    <button type="button" id="connectPrinterBtn" class="btn btn-info" onclick="connectThermalPrinter()" style="display: none; padding: 0.35rem 0.75rem; min-height: 36px; font-size: 0.75rem;">🔌 Connect Printer</button>
+                </div>
+            </div>
             <div style="margin-bottom: 1rem; padding: 0.75rem 1rem; background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: var(--radius-lg); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem;">
                 <strong style="font-size: 0.85rem;">🧾 Invoice Print Size (mm)</strong>
                 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem;">
@@ -2915,12 +3085,13 @@ body.dark-mode {
         showToast('error', 'PDF Unavailable', 'PDF library could not be loaded.');
         return;
       }
+      const { width, height } = getInvoiceSize();
       const opt = {
-        margin: [10, 5, 10, 5],
+        margin: 1,
         filename: 'invoice.pdf',
         image: { type: 'jpeg', quality: 0.98 },
         html2canvas: { scale: 2 },
-        jsPDF: { unit: 'mm', format: 'a5', orientation: 'portrait' }
+        jsPDF: { unit: 'mm', format: [width, height], orientation: width > height ? 'landscape' : 'portrait' }
       };
       html2pdf().from(element).set(opt).save();
     }
@@ -3359,65 +3530,38 @@ body.dark-mode {
       displayInvoiceItems();
     }
 
+    let currentModalInvoice = null;
     function showPrintModal(invoice) {
+      currentModalInvoice = invoice;
       const modal = document.getElementById('printModal');
       const printableInvoice = document.getElementById('printableInvoice');
 
-      const firstItem = invoice.items && invoice.items.length > 0 ? invoice.items[0] : null;
-      const firstItemProduct = firstItem ? products.find(p => p.id === (firstItem.productId || firstItem.product_id)) : null;
-      const productImageHtml = firstItemProduct && firstItemProduct.image
-        ? `<img src="${escapeHtml(firstItemProduct.image)}" style="max-width:100%; border-radius:10px; margin-bottom:10px;">`
-        : '';
-      const firstProductBarcode = firstItemProduct ? firstItemProduct.barcode : null;
-      const barcodeSvgHtml = firstProductBarcode ? `<svg id="invoice-barcode"></svg>` : '';
-
+      const itemsList = invoice.items || [];
       printableInvoice.innerHTML = `
         <div class="print-invoice">
           <div class="print-header">
             <h2>SONIYA DRESSES</h2>
-            <p>Main Road, Pandharkawda</p>
-            <p>Phone: +91-XXXXXXXXXX</p>
+            <p class="print-sub">Main Road, Pandharkawda</p>
           </div>
 
-          <div class="print-row" style="font-weight:bold;"><span>Invoice No:</span><span>#${escapeHtml(invoice.invoice_number != null ? String(invoice.invoice_number) : String(invoice.id).slice(0, 12))}</span></div>
-          ${invoice.customer_name ? `<div class="print-row"><span>Customer:</span><span>${escapeHtml(invoice.customer_name)}${invoice.customer_phone ? ' (' + escapeHtml(invoice.customer_phone) + ')' : ''}</span></div>` : ''}
-          ${invoice.payment_method ? `<div class="print-row"><span>Payment:</span><span>${escapeHtml(invoice.payment_method)}</span></div>` : ''}
-          <div class="print-row"><span>Date:</span><span>${new Date(invoice.date).toLocaleDateString()}</span></div>
-          <hr style="margin:10px 0;">
-          ${productImageHtml}
-          <div style="text-align:center;margin:10px 0;">${barcodeSvgHtml}</div>
-          <hr style="margin:10px 0;">
-          ${(invoice.items || []).map(item => `
-            <div class="print-row"><span>${escapeHtml(item.product_name || item.name)}</span><span></span></div>
-            <div class="print-row" style="font-size:10px;"><span>${escapeHtml(item.size || '')}, ${escapeHtml(item.color || '')}</span><span></span></div>
-            <div class="print-row"><span>${Number(item.quantity) || 0} x ₹${Number(item.price) || 0}</span><span>₹${(Number(item.total) || 0).toFixed(2)}</span></div>
+          <div class="print-row print-bold"><span>Inv: #${escapeHtml(invoice.invoice_number != null ? String(invoice.invoice_number) : String(invoice.id).slice(0, 12))}</span><span>${new Date(invoice.date).toLocaleDateString()}</span></div>
+          ${invoice.customer_name && invoice.customer_name !== 'Walk-in Customer' ? `<div class="print-row"><span>${escapeHtml(invoice.customer_name)}</span><span>${escapeHtml(invoice.payment_method || '')}</span></div>` : (invoice.payment_method ? `<div class="print-row"><span>Pay: ${escapeHtml(invoice.payment_method)}</span><span></span></div>` : '')}
+          <hr class="print-divider">
+          ${itemsList.map(item => `
+            <div class="print-row print-item-row">
+              <span class="print-item-name">${escapeHtml(item.product_name || item.name)} (${Number(item.quantity) || 0}×₹${Number(item.price) || 0})</span>
+              <span>₹${(Number(item.total) || 0).toFixed(2)}</span>
+            </div>
           `).join('')}
 
           <div class="print-total">
-            <div class="print-row"><span>Subtotal:</span><span>₹${(Number(invoice.subtotal) || 0).toFixed(2)}</span></div>
-            <div class="print-row"><span>Discount:</span><span>-₹${(Number(invoice.discount) || 0).toFixed(2)}</span></div>
-            <div class="print-row" style="font-size:14px;"><span>TOTAL:</span><span>₹${(Number(invoice.total) || 0).toFixed(2)}</span></div>
+            ${Number(invoice.discount) > 0 ? `<div class="print-row"><span>Disc:</span><span>-₹${(Number(invoice.discount) || 0).toFixed(2)}</span></div>` : ''}
+            <div class="print-row print-grand"><span>TOTAL:</span><span>₹${(Number(invoice.total) || 0).toFixed(2)}</span></div>
           </div>
 
-          <div style="text-align:center;margin-top:20px;font-size:10px;">
-            <p>Thank you for shopping with us!</p>
-            <p>Visit again for latest fashion trends</p>
-          </div>
+          <div class="print-footer">Thank you! Visit again</div>
         </div>
       `;
-
-      if (firstProductBarcode && typeof JsBarcode === 'function') {
-        try {
-          JsBarcode("#invoice-barcode", firstProductBarcode, {
-            format: "CODE128",
-            displayValue: true,
-            lineColor: "#000",
-            width: 1,
-            height: 30,
-            margin: 5
-          });
-        } catch (e) {}
-      }
 
       modal.style.display = 'block';
     }
@@ -3465,90 +3609,239 @@ body.dark-mode {
       } catch (e) {}
     }
 
-    function printInvoice() {
-      const printContent = document.getElementById('printableInvoice').innerHTML;
-      const printWindow = window.open('', '_blank', 'width=420,height=650');
-      if (!printWindow) {
+    function triggerDirectPrint(pageCss, contentHtml) {
+      const styleEl = document.getElementById('dynamicPrintStyle');
+      const printArea = document.getElementById('directPrintArea');
+      if (!styleEl || !printArea) {
         window.print();
         return;
       }
-      const { width, height } = getInvoiceSize();
-      const scale = Math.min(2.4, Math.max(0.45, Math.min(width / 50, height / 25)));
-      const basePt = (5.5 * scale).toFixed(1);
-      const headerPt = (6.5 * scale).toFixed(1);
-      const totalPt = (6.5 * scale).toFixed(1);
-      const padMm = (1.2 * scale).toFixed(2);
-      const imgMaxH = Math.max(6, height * 0.25).toFixed(1);
+      styleEl.textContent = pageCss;
+      printArea.innerHTML = contentHtml;
+      document.body.classList.add('is-printing');
 
-      printWindow.document.write(`
-        <!DOCTYPE html>
-        <html>
-          <head>
-            <title>Print Invoice (${width}mm × ${height}mm)</title>
-            <style>
-              @page { size: ${width}mm ${height}mm; margin: 0; }
-              * { box-sizing: border-box; margin: 0; padding: 0; }
-              html, body {
-                width: ${width}mm;
-                min-height: ${height}mm;
-                font-family: Arial, Helvetica, sans-serif;
-                color: #000;
-                background: #fff;
-              }
-              .print-invoice {
-                width: ${width}mm;
-                padding: ${padMm}mm;
-                font-size: ${basePt}pt;
-                line-height: 1.15;
-                margin: 0 auto;
-              }
-              .print-header {
-                text-align: center;
-                border-bottom: 1px solid #000;
-                padding-bottom: 0.8mm;
-                margin-bottom: 0.8mm;
-              }
-              .print-header h2 {
-                font-size: ${headerPt}pt;
-                margin-bottom: 0.3mm;
-              }
-              .print-header p {
-                font-size: ${(basePt * 0.85).toFixed(1)}pt;
-              }
-              .print-row {
-                display: flex;
-                justify-content: space-between;
-                gap: 1mm;
-                margin-bottom: 0.4mm;
-              }
-              .print-total {
-                border-top: 1px solid #000;
-                padding-top: 0.6mm;
-                margin-top: 0.6mm;
-                font-weight: bold;
-                font-size: ${totalPt}pt;
-              }
-              .print-invoice img {
-                max-height: ${imgMaxH}mm;
-                width: auto;
-                display: block;
-                margin: 0.5mm auto;
-              }
-              .print-invoice svg {
-                max-width: ${Math.max(18, width - 4).toFixed(1)}mm;
-                max-height: ${Math.max(6, height * 0.28).toFixed(1)}mm;
-                height: auto;
-              }
-            </style>
-          </head>
-          <body>${printContent}</body>
-        </html>
-      `);
-      printWindow.document.close();
-      printWindow.focus();
-      printWindow.print();
+      const cleanup = () => {
+        document.body.classList.remove('is-printing');
+        printArea.innerHTML = '';
+        window.removeEventListener('afterprint', cleanup);
+      };
+      window.addEventListener('afterprint', cleanup);
+      setTimeout(() => {
+        window.print();
+        setTimeout(cleanup, 1000);
+      }, 50);
     }
 
+    let connectedUsbDevice = null;
+    let connectedSerialPort = null;
+    let connectedBtChar = null;
+
+    function getPrintMode() {
+      return document.getElementById('invoicePrintMode')?.value || 'browser';
+    }
+
+    function savePrintMode() {
+      const mode = getPrintMode();
+      try { localStorage.setItem('soniya_print_mode', mode); } catch (e) {}
+      updatePrintModeUI();
+    }
+
+    function loadPrintMode() {
+      try {
+        const saved = localStorage.getItem('soniya_print_mode');
+        const sel = document.getElementById('invoicePrintMode');
+        if (saved && sel) sel.value = saved;
+      } catch (e) {}
+      updatePrintModeUI();
+    }
+
+    function updatePrintModeUI() {
+      const mode = getPrintMode();
+      const btn = document.getElementById('connectPrinterBtn');
+      const status = document.getElementById('thermalPrinterStatus');
+      if (!btn || !status) return;
+      if (mode === 'browser') {
+        btn.style.display = 'none';
+        status.textContent = 'Browser dialog enabled (works with any printer or PDF)';
+      } else {
+        btn.style.display = 'inline-block';
+        const isConnected =
+          (mode === 'thermal-usb' && connectedUsbDevice) ||
+          (mode === 'thermal-serial' && connectedSerialPort) ||
+          (mode === 'thermal-bt' && connectedBtChar);
+        status.textContent = isConnected
+          ? '✅ Thermal printer connected (zero-dialog ready)'
+          : 'Not connected — click Connect Printer first';
+      }
+    }
+
+    async function connectThermalPrinter(overrideMode) {
+      const mode = overrideMode || getPrintMode();
+      try {
+        if (mode === 'thermal-usb') {
+          if (!navigator.usb) throw new Error('WebUSB is not supported in this browser. Use Chrome/Edge over HTTPS.');
+          const device = await navigator.usb.requestDevice({ filters: [] });
+          await device.open();
+          if (device.configuration === null) await device.selectConfiguration(1);
+          await device.claimInterface(0);
+          connectedUsbDevice = device;
+        } else if (mode === 'thermal-serial') {
+          if (!navigator.serial) throw new Error('Web Serial is not supported in this browser. Use Chrome/Edge over HTTPS.');
+          const port = await navigator.serial.requestPort();
+          await port.open({ baudRate: 9600 });
+          connectedSerialPort = port;
+        } else if (mode === 'thermal-bt') {
+          if (!navigator.bluetooth) throw new Error('Web Bluetooth is not supported in this browser.');
+          const device = await navigator.bluetooth.requestDevice({
+            acceptAllDevices: true,
+            optionalServices: ['000018f0-0000-1000-8000-00805f9b34fb', 'e7810a71-73ae-499d-8c15-faa9aef0c3f2']
+          });
+          const server = await device.gatt.connect();
+          const services = await server.getPrimaryServices();
+          let writeChar = null;
+          for (const svc of services) {
+            const chars = await svc.getCharacteristics();
+            writeChar = chars.find(c => c.properties.write || c.properties.writeWithoutResponse);
+            if (writeChar) break;
+          }
+          if (!writeChar) throw new Error('No writable Bluetooth print characteristic found.');
+          connectedBtChar = writeChar;
+        }
+        updatePrintModeUI();
+        updateLabelPrintModeUI();
+        showToast('success', 'Printer Connected', 'Zero-dialog thermal printing is ready.');
+      } catch (err) {
+        showToast('error', 'Connection Failed', err.message || 'Could not connect thermal printer.');
+      }
+    }
+
+    function buildEscPosReceipt(invoice) {
+      const inv = invoice || { id: '0', date: new Date().toISOString(), items: [], subtotal: 0, discount: 0, total: 0 };
+      const invNo = inv.invoice_number != null ? String(inv.invoice_number) : String(inv.id).slice(0, 12);
+      const sep = '--------------------------------\n';
+      let text = '';
+      text += '\x1B\x40'; // ESC @ init
+      text += '\x1B\x61\x01'; // Center
+      text += '\x1B\x45\x01SONIYA DRESSES\x1B\x45\x00\n';
+      text += 'Main Road, Pandharkawda\n';
+      text += sep;
+      text += '\x1B\x61\x00'; // Left
+      text += `Inv: #${invNo}   ${new Date(inv.date).toLocaleDateString()}\n`;
+      if (inv.customer_name && inv.customer_name !== 'Walk-in Customer') {
+        text += `Cust: ${inv.customer_name}\n`;
+      }
+      if (inv.payment_method) text += `Pay: ${inv.payment_method}\n`;
+      text += sep;
+      (inv.items || []).forEach(it => {
+        const name = String(it.product_name || it.name || 'Item').slice(0, 20);
+        const qty = Number(it.quantity) || 0;
+        const tot = 'Rs.' + (Number(it.total) || 0).toFixed(2);
+        text += `${name} (${qty}x${Number(it.price) || 0})  ${tot}\n`;
+      });
+      text += sep;
+      if (Number(inv.discount) > 0) {
+        text += `Discount: -Rs.${(Number(inv.discount) || 0).toFixed(2)}\n`;
+      }
+      text += `\x1B\x45\x01TOTAL: Rs.${(Number(inv.total) || 0).toFixed(2)}\x1B\x45\x00\n`;
+      text += '\x1B\x61\x01Thank you! Visit again\n\n\n';
+      text += '\x1D\x56\x41\x03'; // Partial cut
+      return new TextEncoder().encode(text);
+    }
+
+    async function sendToThermalPrinter(bytes, overrideMode) {
+      const mode = overrideMode || getPrintMode();
+      if (mode === 'thermal-usb') {
+        if (!connectedUsbDevice) throw new Error('USB printer not connected.');
+        const iface = connectedUsbDevice.configuration.interfaces[0];
+        const ep = iface.alternate.endpoints.find(e => e.direction === 'out');
+        if (!ep) throw new Error('No OUT endpoint on USB printer.');
+        await connectedUsbDevice.transferOut(ep.endpointNumber, bytes);
+      } else if (mode === 'thermal-serial') {
+        if (!connectedSerialPort || !connectedSerialPort.writable) throw new Error('Serial printer not connected.');
+        const writer = connectedSerialPort.writable.getWriter();
+        await writer.write(bytes);
+        writer.releaseLock();
+      } else if (mode === 'thermal-bt') {
+        if (!connectedBtChar) throw new Error('Bluetooth printer not connected.');
+        const chunkSize = 100;
+        for (let i = 0; i < bytes.length; i += chunkSize) {
+          await connectedBtChar.writeValue(bytes.slice(i, i + chunkSize));
+        }
+      }
+    }
+
+    async function printInvoice() {
+      if (getPrintMode() !== 'browser') {
+        try {
+          const bytes = buildEscPosReceipt(currentModalInvoice);
+          await sendToThermalPrinter(bytes);
+          showToast('success', 'Printed', 'Sent directly to thermal printer (no dialog).', 2500);
+          return;
+        } catch (err) {
+          showToast('warning', 'Thermal Print Fallback', (err.message || 'Printer not connected') + ' — opening browser print.');
+        }
+      }
+      const printableEl = document.getElementById('printableInvoice');
+      const printContent = printableEl.innerHTML;
+      const { width, height } = getInvoiceSize();
+      const itemCount = Math.max(1, printableEl.querySelectorAll('.print-item-row').length);
+      const dimScale = Math.min(width / 50, height / 25);
+      const densityFactor = itemCount > 2 ? Math.max(0.65, 2.2 / itemCount) : 1;
+      const scale = Math.min(2.4, Math.max(0.45, dimScale * densityFactor));
+      const basePt = (4.8 * scale).toFixed(1);
+      const headerPt = (5.8 * scale).toFixed(1);
+      const totalPt = (5.5 * scale).toFixed(1);
+      const padMm = (0.8 * Math.min(1.5, dimScale)).toFixed(2);
+
+      const pageCss = `
+        @page { size: ${width}mm ${height}mm; margin: 0; }
+        @media print {
+          html, body.is-printing {
+            width: ${width}mm !important;
+            height: ${height}mm !important;
+            overflow: hidden !important;
+          }
+          #directPrintArea .print-invoice {
+            width: ${width}mm !important;
+            height: ${height}mm !important;
+            max-width: none !important;
+            margin: 0 !important;
+            padding: ${padMm}mm !important;
+            font-family: Arial, Helvetica, sans-serif !important;
+            font-size: ${basePt}pt !important;
+            line-height: 1.08 !important;
+            color: #000 !important;
+            background: #fff !important;
+            display: flex !important;
+            flex-direction: column !important;
+            justify-content: space-between !important;
+            overflow: hidden !important;
+            page-break-inside: avoid !important;
+            break-inside: avoid !important;
+          }
+          #directPrintArea .print-header {
+            text-align: center;
+            border-bottom: 0.5pt solid #000;
+            padding-bottom: 0.4mm;
+            margin-bottom: 0.4mm;
+          }
+          #directPrintArea .print-header h2 {
+            font-size: ${headerPt}pt;
+            line-height: 1.05;
+            color: #000;
+          }
+          #directPrintArea .print-sub { font-size: ${(basePt * 0.85).toFixed(1)}pt; }
+          #directPrintArea .print-divider { border: none; border-top: 0.5pt dashed #000; margin: 0.4mm 0; }
+          #directPrintArea .print-row { display: flex; justify-content: space-between; align-items: baseline; gap: 1mm; margin-bottom: 0.25mm; }
+          #directPrintArea .print-bold { font-weight: 700; }
+          #directPrintArea .print-item-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 72%; }
+          #directPrintArea .print-total { border-top: 0.5pt solid #000; padding-top: 0.4mm; margin-top: 0.3mm; font-weight: 700; }
+          #directPrintArea .print-grand { font-size: ${totalPt}pt; }
+          #directPrintArea .print-footer { text-align: center; font-size: ${(basePt * 0.85).toFixed(1)}pt; margin-top: 0.2mm; }
+        }
+      `;
+      triggerDirectPrint(pageCss, printContent);
+    }
     function displayInvoices() {
       const invoicesList = document.getElementById('invoicesList');
       if (!invoicesList) return;
@@ -4535,21 +4828,110 @@ body.dark-mode {
       } catch (e) {}
     }
 
-    function printBarcode(barcodeId, productId) {
+    function getLabelPrintMode() {
+      return document.getElementById('labelPrintMode')?.value || 'browser';
+    }
+
+    function saveLabelPrintMode() {
+      try { localStorage.setItem('soniya_label_print_mode', getLabelPrintMode()); } catch (e) {}
+      updateLabelPrintModeUI();
+    }
+
+    function loadLabelPrintMode() {
+      try {
+        const saved = localStorage.getItem('soniya_label_print_mode');
+        const sel = document.getElementById('labelPrintMode');
+        if (saved && sel) sel.value = saved;
+      } catch (e) {}
+      updateLabelPrintModeUI();
+    }
+
+    function updateLabelPrintModeUI() {
+      const mode = getLabelPrintMode();
+      const btn = document.getElementById('connectLabelPrinterBtn');
+      const status = document.getElementById('labelPrinterStatus');
+      if (!btn || !status) return;
+      if (mode === 'browser') {
+        btn.style.display = 'none';
+        status.textContent = 'Browser dialog enabled (works with any printer)';
+      } else {
+        btn.style.display = 'inline-block';
+        const isConnected =
+          (mode === 'thermal-usb' && connectedUsbDevice) ||
+          (mode === 'thermal-serial' && connectedSerialPort) ||
+          (mode === 'thermal-bt' && connectedBtChar);
+        status.textContent = isConnected
+          ? '✅ Thermal printer connected (zero-dialog ready)'
+          : 'Not connected — click Connect Printer first';
+      }
+    }
+
+    function buildEscPosBarcodeLabel(product, fields) {
+      const chunks = [];
+      const enc = new TextEncoder();
+      const pushStr = s => chunks.push(enc.encode(s));
+      const pushBytes = arr => chunks.push(new Uint8Array(arr));
+
+      pushBytes([0x1B, 0x40]); // ESC @ init
+      pushBytes([0x1B, 0x61, 0x01]); // Center
+      if (fields.store) {
+        pushBytes([0x1B, 0x45, 0x01]);
+        pushStr('SONIYA DRESSES\n');
+        pushBytes([0x1B, 0x45, 0x00]);
+      }
+      if (fields.name && product?.name) {
+        pushStr(String(product.name).slice(0, 28) + '\n');
+      }
+      const meta = [];
+      if (fields.category && product?.category && product.category !== 'Uncategorized') meta.push(product.category);
+      if (fields.size && product?.size && product.size !== '-') meta.push('Sz:' + product.size);
+      if (fields.color && product?.color && product.color !== '-') meta.push(product.color);
+      if (meta.length) pushStr(meta.join(' | ').slice(0, 32) + '\n');
+      if (fields.price && product) {
+        pushBytes([0x1B, 0x45, 0x01]);
+        pushStr('MRP: Rs.' + (Number(product.selling_price) || 0).toFixed(2) + '\n');
+        pushBytes([0x1B, 0x45, 0x00]);
+      }
+      if (fields.barcode && product?.barcode) {
+        const code = String(product.barcode);
+        pushBytes([0x1D, 0x48, 0x02]); // GS H 2 (HRI below)
+        pushBytes([0x1D, 0x68, 50]);   // GS h 50 (height)
+        pushBytes([0x1D, 0x77, 2]);    // GS w 2 (width)
+        const dataBytes = enc.encode('{B' + code);
+        pushBytes([0x1D, 0x6B, 73, dataBytes.length]); // GS k 73 CODE128
+        chunks.push(dataBytes);
+        pushStr('\n');
+      }
+      pushStr('\n\n');
+      pushBytes([0x1D, 0x56, 0x41, 0x03]); // Partial cut
+
+      const totalLen = chunks.reduce((s, c) => s + c.length, 0);
+      const out = new Uint8Array(totalLen);
+      let offset = 0;
+      chunks.forEach(c => { out.set(c, offset); offset += c.length; });
+      return out;
+    }
+
+    async function printBarcode(barcodeId, productId) {
       const barcodeSvg = document.getElementById(barcodeId);
       if (!barcodeSvg) {
         showToast('error', 'Barcode Not Found', 'No barcode element to print.');
         return;
       }
       const product = productId ? products.find(p => p.id === productId) : null;
-      const printWindow = window.open('', '_blank', 'width=360,height=320');
-      if (!printWindow) {
-        showToast('warning', 'Popup Blocked', 'Allow popups to print barcode labels.');
-        return;
+      const fields = getLabelFields();
+      const labelMode = getLabelPrintMode();
+      if (labelMode !== 'browser') {
+        try {
+          const bytes = buildEscPosBarcodeLabel(product, fields);
+          await sendToThermalPrinter(bytes, labelMode);
+          showToast('success', 'Label Printed', 'Sent directly to thermal printer (no dialog).', 2500);
+          return;
+        } catch (err) {
+          showToast('warning', 'Thermal Print Fallback', (err.message || 'Printer not connected') + ' — opening browser print.');
+        }
       }
-
       const { width, height } = getLabelSize();
-      // Scale relative to 50mm x 25mm baseline
       const scale = Math.min(2.4, Math.max(0.6, Math.min(width / 50, height / 25)));
       const padMm = (1.2 * scale).toFixed(2);
       const storePt = (7 * scale).toFixed(1);
@@ -4558,8 +4940,6 @@ body.dark-mode {
       const pricePt = (7.5 * scale).toFixed(1);
       const barcodeMaxW = Math.max(20, width - 4).toFixed(1);
       const barcodeMaxH = Math.max(7, height * 0.42).toFixed(1);
-
-      const fields = getLabelFields();
       const name = (fields.name && product) ? escapeHtml(product.name || 'Product') : (fields.name ? 'Product Label' : '');
       const metaParts = [];
       if (fields.category && product && product.category && product.category !== 'Uncategorized') metaParts.push(escapeHtml(product.category));
@@ -4568,96 +4948,51 @@ body.dark-mode {
       const metaLine = metaParts.join(' | ');
       const priceLine = (fields.price && product) ? 'MRP: ₹' + (Number(product.selling_price) || 0).toFixed(2) : '';
 
-      printWindow.document.write(`<!DOCTYPE html>
-<html>
-<head>
-  <title>Print Label (${width}mm × ${height}mm)</title>
-  <style>
-    @page { size: ${width}mm ${height}mm; margin: 0; }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body {
-      width: ${width}mm;
-      height: ${height}mm;
-      font-family: Arial, Helvetica, sans-serif;
-      color: #000;
-      background: #fff;
-      overflow: hidden;
-    }
-    .label-box {
-      width: ${width}mm;
-      height: ${height}mm;
-      padding: ${padMm}mm;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      align-items: center;
-      text-align: center;
-      border: 1px dashed #bbb;
-    }
-    @media print {
-      .label-box { border: none; }
-    }
-    .store-name {
-      font-size: ${storePt}pt;
-      font-weight: 700;
-      letter-spacing: 0.3px;
-      text-transform: uppercase;
-      line-height: 1.05;
-    }
-    .product-name {
-      font-size: ${namePt}pt;
-      font-weight: 600;
-      line-height: 1.1;
-      max-width: 100%;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .product-meta {
-      font-size: ${metaPt}pt;
-      color: #111;
-      line-height: 1.05;
-    }
-    .product-price {
-      font-size: ${pricePt}pt;
-      font-weight: 700;
-      line-height: 1.05;
-    }
-    .barcode-wrap {
-      width: 100%;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-    }
-    .barcode-wrap svg {
-      width: auto;
-      max-width: ${barcodeMaxW}mm;
-      max-height: ${barcodeMaxH}mm;
-      height: auto;
-      display: block;
-    }
-  </style>
-</head>
-<body>
-  <div class="label-box">
-    ${fields.store ? '<div class="store-name">Soniya Dresses</div>' : ''}
-    ${name ? `<div class="product-name">${name}</div>` : ''}
-    ${metaLine ? `<div class="product-meta">${metaLine}</div>` : ''}
-    ${priceLine ? `<div class="product-price">${priceLine}</div>` : ''}
-    ${fields.barcode ? '<div class="barcode-wrap" id="labelBarcodeWrap"></div>' : ''}
-  </div>
-</body>
-</html>`);
-      printWindow.document.close();
-      if (fields.barcode) {
-        const clonedSvg = barcodeSvg.cloneNode(true);
-        const wrap = printWindow.document.getElementById('labelBarcodeWrap');
-        if (wrap) wrap.appendChild(clonedSvg);
-      }
-      printWindow.focus();
-      printWindow.print();
-    }
+      const svgHtml = fields.barcode ? barcodeSvg.outerHTML : '';
+      const labelHtml = `
+        <div class="label-box">
+          ${fields.store ? '<div class="store-name">Soniya Dresses</div>' : ''}
+          ${name ? `<div class="product-name">${name}</div>` : ''}
+          ${metaLine ? `<div class="product-meta">${metaLine}</div>` : ''}
+          ${priceLine ? `<div class="product-price">${priceLine}</div>` : ''}
+          ${fields.barcode ? `<div class="barcode-wrap">${svgHtml}</div>` : ''}
+        </div>
+      `;
 
+      const pageCss = `
+        @page { size: ${width}mm ${height}mm; margin: 0; }
+        @media print {
+          html, body.is-printing {
+            width: ${width}mm !important;
+            height: ${height}mm !important;
+            overflow: hidden !important;
+          }
+          #directPrintArea .label-box {
+            width: ${width}mm;
+            height: ${height}mm;
+            padding: ${padMm}mm;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            text-align: center;
+            font-family: Arial, Helvetica, sans-serif;
+            color: #000;
+            background: #fff;
+            overflow: hidden;
+            page-break-inside: avoid;
+            break-inside: avoid;
+          }
+          #directPrintArea .store-name { font-size: ${storePt}pt; font-weight: 700; letter-spacing: 0.3px; text-transform: uppercase; line-height: 1.05; }
+          #directPrintArea .product-name { font-size: ${namePt}pt; font-weight: 600; line-height: 1.1; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+          #directPrintArea .product-meta { font-size: ${metaPt}pt; color: #111; line-height: 1.05; }
+          #directPrintArea .product-price { font-size: ${pricePt}pt; font-weight: 700; line-height: 1.05; }
+          #directPrintArea .barcode-wrap { width: 100%; display: flex; justify-content: center; align-items: center; }
+          #directPrintArea .barcode-wrap svg { width: auto; max-width: ${barcodeMaxW}mm; max-height: ${barcodeMaxH}mm; height: auto; display: block; }
+        }
+      `;
+      triggerDirectPrint(pageCss, labelHtml);
+    }
     // -------------------------
     // UI Helpers: Tabs, Breadcrumbs, Sidebar, Auto-save
     // -------------------------
@@ -4675,9 +5010,11 @@ body.dark-mode {
       if (tabName === 'suppliers') displaySuppliers();
       updateBreadcrumbs(tabName);
       selectedTab.style.animation = 'slideUp 0.4s ease-out';
+      document.querySelectorAll('.mobile-nav-btn[data-tab]').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-tab') === tabName);
+      });
       if (window.innerWidth <= 1024) {
-        const sidebar = document.getElementById('sidebar');
-        if (sidebar) sidebar.classList.remove('show');
+        closeSidebar();
       }
     }
 
@@ -4740,7 +5077,17 @@ body.dark-mode {
 
     function toggleSidebar() {
       const sidebar = document.getElementById('sidebar');
-      if (sidebar) sidebar.classList.toggle('show');
+      const backdrop = document.getElementById('sidebarBackdrop');
+      if (!sidebar) return;
+      const isOpen = sidebar.classList.toggle('show');
+      if (backdrop) backdrop.classList.toggle('show', isOpen);
+    }
+
+    function closeSidebar() {
+      const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('sidebarBackdrop');
+      if (sidebar) sidebar.classList.remove('show');
+      if (backdrop) backdrop.classList.remove('show');
     }
 
     // -------------------------
@@ -4776,6 +5123,8 @@ body.dark-mode {
       setupFormAutoSave('productForm', ['productName', 'productCategory', 'productSize', 'productColor']);
       loadLabelSize();
       loadInvoiceSize();
+      loadPrintMode();
+      loadLabelPrintMode();
       await loadCategories();
 
       await reloadAllData();
