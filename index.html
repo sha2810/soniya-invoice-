@@ -2128,7 +2128,7 @@ body.dark-mode {
 
     const SUPABASE_URL = "https://fmxrnqaauabwpgqibbgo.supabase.co"; // <-- replace
     const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZteHJucWFhdWFid3BncWliYmdvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTY1NTQxMjMsImV4cCI6MjA3MjEzMDEyM30.nSPmqoXZa4htX0_h7jOCW0XrHzomFbEZFkZSchvU7bk"; // <-- replace (anon key)
-    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     // Application state arrays (populated from Supabase)
     let products = [];
