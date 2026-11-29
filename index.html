@@ -2210,7 +2210,7 @@ body.dark-mode {
   }
 });
     async function loadSuppliers() {
-      const { data, error } = await supabase.from('suppliers').select('*');
+      const { data, error } = await supabaseClient.from('suppliers').select('*');
       if (error) {
         console.error('loadSuppliers error', error);
         suppliers = [];
@@ -2219,7 +2219,7 @@ body.dark-mode {
     }
 
     async function loadExpenses() {
-      const { data, error } = await supabase.from('expenses').select('*').order('date', { ascending: false });
+      const { data, error } = await supabaseClient.from('expenses').select('*').order('date', { ascending: false });
       if (error) {
         console.error('loadExpenses error', error);
         expenses = [];
@@ -2243,7 +2243,7 @@ body.dark-mode {
     }
 
     async function loadReturns() {
-      const { data, error } = await supabase.from('returns').select('*').order('date', { ascending: false });
+      const { data, error } = await supabaseClient.from('returns').select('*').order('date', { ascending: false });
       if (error) {
         console.error('loadReturns error', error);
         returnsArr = [];
@@ -2276,7 +2276,7 @@ body.dark-mode {
       };
 
       // Insert product (without image first)
-      const { error: insertError } = await supabase.from('products').insert([product]);
+      const { error: insertError } = await supabaseClient.from('products').insert([product]);
       if (insertError) {
         console.error('addProduct insert error', insertError);
         alert('Error adding product: ' + insertError.message);
@@ -2288,7 +2288,7 @@ body.dark-mode {
       if (file) {
         const imageUrl = await uploadImage(file, productId);
         if (imageUrl) {
-          const { error: updateErr } = await supabase.from('products').update({ image: imageUrl }).eq('id', productId);
+          const { error: updateErr } = await supabaseClient.from('products').update({ image: imageUrl }).eq('id', productId);
           if (updateErr) console.error('update after upload error', updateErr);
         }
       }
@@ -2342,7 +2342,7 @@ body.dark-mode {
         if (url) values.image = url;
       }
 
-      const { error } = await supabase.from('products').update(values).eq('id', productId);
+      const { error } = await supabaseClient.from('products').update(values).eq('id', productId);
       if (error) {
         console.error('updateProduct error', error);
         alert('Error updating product: ' + error.message);
@@ -2356,7 +2356,7 @@ body.dark-mode {
 
     async function deleteProduct(productId) {
       if (!confirm('Are you sure you want to delete this product?')) return;
-      const { error } = await supabase.from('products').delete().eq('id', productId);
+      const { error } = await supabaseClient.from('products').delete().eq('id', productId);
       if (error) {
         console.error('deleteProduct error', error);
         alert('Error deleting product: ' + error.message);
@@ -2379,16 +2379,16 @@ body.dark-mode {
             return alert('Stock is lower than this return quantity. Reconcile inventory before deleting the return.');
           }
           const newQuantity = currentQuantity - returnQuantity;
-          const { error: stockError } = await supabase.from('products').update({ quantity: newQuantity }).eq('id', product.id);
+          const { error: stockError } = await supabaseClient.from('products').update({ quantity: newQuantity }).eq('id', product.id);
           if (stockError) return alert('Could not update stock: ' + stockError.message);
         }
       }
 
-      const { error } = await supabase.from('returns').delete().eq('id', returnId);
+      const { error } = await supabaseClient.from('returns').delete().eq('id', returnId);
       if (error) {
         if (record.product_id) {
           const product = products.find(item => item.id === record.product_id);
-          if (product) await supabase.from('products').update({ quantity: Number(product.quantity) || 0 }).eq('id', product.id);
+          if (product) await supabaseClient.from('products').update({ quantity: Number(product.quantity) || 0 }).eq('id', product.id);
         }
         return alert('Could not delete return: ' + error.message);
       }
@@ -2653,7 +2653,7 @@ body.dark-mode {
       };
 
       // Insert invoice
-      const { data: invoiceData, error: invoiceError } = await supabase.from('invoices').insert([{
+      const { data: invoiceData, error: invoiceError } = await supabaseClient.from('invoices').insert([{
         subtotal: invoiceObj.subtotal,
         discount: invoiceObj.discount,
         total: invoiceObj.total
@@ -2680,10 +2680,10 @@ body.dark-mode {
         total: i.total
       }));
 
-      const { error: itemsErr } = await supabase.from('invoice_items').insert(items);
+      const { error: itemsErr } = await supabaseClient.from('invoice_items').insert(items);
       if (itemsErr) {
         console.error('generateInvoice insert items error', itemsErr);
-        await supabase.from('invoices').delete().eq('id', invoiceId);
+        await supabaseClient.from('invoices').delete().eq('id', invoiceId);
         alert('Invoice items could not be saved. No sale was completed: ' + itemsErr.message);
         return;
       }
@@ -2696,15 +2696,15 @@ body.dark-mode {
         const oldQuantity = Number(product.quantity) || 0;
         const newQuantity = oldQuantity - Number(item.quantity);
         if (newQuantity < 0) {
-          for (const change of stockChanges) await supabase.from('products').update({ quantity: change.oldQuantity }).eq('id', change.productId);
-          await supabase.from('invoices').delete().eq('id', invoiceId);
+          for (const change of stockChanges) await supabaseClient.from('products').update({ quantity: change.oldQuantity }).eq('id', change.productId);
+          await supabaseClient.from('invoices').delete().eq('id', invoiceId);
           alert(`Not enough stock for ${product.name}. The sale was cancelled.`);
           return;
         }
-        const { error: stockError } = await supabase.from('products').update({ quantity: newQuantity }).eq('id', product.id);
+        const { error: stockError } = await supabaseClient.from('products').update({ quantity: newQuantity }).eq('id', product.id);
         if (stockError) {
-          for (const change of stockChanges) await supabase.from('products').update({ quantity: change.oldQuantity }).eq('id', change.productId);
-          await supabase.from('invoices').delete().eq('id', invoiceId);
+          for (const change of stockChanges) await supabaseClient.from('products').update({ quantity: change.oldQuantity }).eq('id', change.productId);
+          await supabaseClient.from('invoices').delete().eq('id', invoiceId);
           alert('Stock could not be updated. The sale was cancelled: ' + stockError.message);
           return;
         }
@@ -2851,9 +2851,9 @@ body.dark-mode {
           const product = products.find(item => item.id === productId);
           if (!product) continue;
           const oldQuantity = Number(product.quantity) || 0;
-          const { error: stockError } = await supabase.from('products').update({ quantity: oldQuantity + quantity }).eq('id', productId);
+          const { error: stockError } = await supabaseClient.from('products').update({ quantity: oldQuantity + quantity }).eq('id', productId);
           if (stockError) {
-            for (const change of restored) await supabase.from('products').update({ quantity: change.oldQuantity }).eq('id', change.productId);
+            for (const change of restored) await supabaseClient.from('products').update({ quantity: change.oldQuantity }).eq('id', change.productId);
             showToast('error', 'Error', 'Could not restore stock; invoice was kept.');
             return;
           }
@@ -2867,7 +2867,7 @@ body.dark-mode {
           .eq('id', invoiceId);
 
         if (invoiceError) {
-          for (const change of restored) await supabase.from('products').update({ quantity: change.oldQuantity }).eq('id', change.productId);
+          for (const change of restored) await supabaseClient.from('products').update({ quantity: change.oldQuantity }).eq('id', change.productId);
           console.error('Error deleting invoice:', invoiceError);
           showToast('error', 'Error', 'Failed to delete invoice');
           return;
@@ -2887,7 +2887,7 @@ body.dark-mode {
       if (inv) {
         // if invoice doesn't include items loaded, fetch them
         if (!inv.invoice_items) {
-          supabase.from('invoice_items').select('*').eq('invoice_id', invoiceId).then(({data, error})=>{
+          supabaseClient.from('invoice_items').select('*').eq('invoice_id', invoiceId).then(({data, error})=>{
             if (!error) {
               inv.invoice_items = data;
               showPrintModal({
@@ -2945,15 +2945,15 @@ body.dark-mode {
 
       const oldQty = Number(product.quantity) || 0;
       const newQty = oldQty + quantity;
-      const { error: stockError } = await supabase.from('products').update({ quantity: newQty }).eq('id', product.id);
+      const { error: stockError } = await supabaseClient.from('products').update({ quantity: newQty }).eq('id', product.id);
       if (stockError) {
         alert('Stock could not be updated: ' + stockError.message);
         return;
       }
 
-      const { error: insertErr } = await supabase.from('returns').insert([returnRecord]);
+      const { error: insertErr } = await supabaseClient.from('returns').insert([returnRecord]);
       if (insertErr) {
-        await supabase.from('products').update({ quantity: oldQty }).eq('id', product.id);
+        await supabaseClient.from('products').update({ quantity: oldQty }).eq('id', product.id);
         console.error('processReturn insert error', insertErr);
         alert('Return could not be saved. Stock update was rolled back: ' + insertErr.message);
         return;
@@ -3010,7 +3010,7 @@ body.dark-mode {
         contact_person: document.getElementById('supplierContact').value,
         contact_info: document.getElementById('supplierInfo').value
       };
-      const { error } = await supabase.from('suppliers').insert([supplier]);
+      const { error } = await supabaseClient.from('suppliers').insert([supplier]);
       if (error) {
         console.error('addSupplier error', error);
         alert('Error adding supplier: ' + error.message);
@@ -3023,7 +3023,7 @@ body.dark-mode {
 
     async function deleteSupplier(supplierId) {
       if (!confirm('Delete supplier?')) return;
-      const { error } = await supabase.from('suppliers').delete().eq('id', supplierId);
+      const { error } = await supabaseClient.from('suppliers').delete().eq('id', supplierId);
       if (error) console.error('deleteSupplier error', error);
       await loadSuppliers();
     }
@@ -3052,7 +3052,7 @@ body.dark-mode {
         description: document.getElementById('expenseDescription').value,
         amount: parseFloat(document.getElementById('expenseAmount').value) || 0
       };
-      const { error } = await supabase.from('expenses').insert([expense]);
+      const { error } = await supabaseClient.from('expenses').insert([expense]);
       if (error) {
         console.error('addExpense error', error);
         alert('Error adding expense: ' + error.message);
@@ -3065,7 +3065,7 @@ body.dark-mode {
 
     async function deleteExpense(expenseId) {
       if (!confirm('Are you sure you want to delete this expense?')) return;
-      const { error } = await supabase.from('expenses').delete().eq('id', expenseId);
+      const { error } = await supabaseClient.from('expenses').delete().eq('id', expenseId);
       if (error) console.error('deleteExpense error', error);
       await loadExpenses();
     }
@@ -3112,27 +3112,27 @@ body.dark-mode {
     }
      // --- Core data fetching functions ---
     async function fetchProducts() {
-        const { data, error } = await supabase.from('products').select('*');
+        const { data, error } = await supabaseClient.from('products').select('*');
         if (error) console.error('Error fetching products:', error);
         else products = data;
     }
     async function fetchSuppliers() {
-        const { data, error } = await supabase.from('suppliers').select('*');
+        const { data, error } = await supabaseClient.from('suppliers').select('*');
         if (error) console.error('Error fetching suppliers:', error);
         else suppliers = data;
     }
     async function fetchInvoices() {
-        const { data, error } = await supabase.from('invoices').select('*, invoice_items(*)');
+        const { data, error } = await supabaseClient.from('invoices').select('*, invoice_items(*)');
         if (error) console.error('Error fetching invoices:', error);
         else invoices = data;
     }
     async function fetchExpenses() {
-        const { data, error } = await supabase.from('expenses').select('*');
+        const { data, error } = await supabaseClient.from('expenses').select('*');
         if (error) console.error('Error fetching expenses:', error);
         else expenses = data;
     }
     async function fetchReturns() {
-        const { data, error } = await supabase.from('returns').select('*');
+        const { data, error } = await supabaseClient.from('returns').select('*');
         if (error) console.error('Error fetching returns:', error);
         else returns = data;
     }
@@ -3173,9 +3173,9 @@ async function generateReport(period) {
     const toLocalDate = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
     const [{ data: reportData, error }, { data: reportExpenses, error: expensesError }, { data: allProducts, error: productsError }] = await Promise.all([
-        supabase.from('invoices').select('id, date, total, invoice_items(*)').gte('date', startISO).lte('date', endISO),
-        supabase.from('expenses').select('amount, category, date').gte('date', toLocalDate(startDate)).lte('date', toLocalDate(endDate)),
-        supabase.from('products').select('id, name, category, quantity, purchase_price')
+        supabaseClient.from('invoices').select('id, date, total, invoice_items(*)').gte('date', startISO).lte('date', endISO),
+        supabaseClient.from('expenses').select('amount, category, date').gte('date', toLocalDate(startDate)).lte('date', toLocalDate(endDate)),
+        supabaseClient.from('products').select('id, name, category, quantity, purchase_price')
     ]);
 
     if (error || expensesError || productsError) {
@@ -3559,13 +3559,13 @@ async function handleExcelImport(event) {
     
     // Clear existing products and insert new ones
     if (confirm("This will replace all existing products. Are you sure?")) {
-      const { error: deleteError } = await supabase.from('products').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+      const { error: deleteError } = await supabaseClient.from('products').delete().neq('id', '00000000-0000-0000-0000-000000000000');
       if (deleteError) {
         alert("Failed to clear existing products.");
         return;
       }
       
-      const { error: insertError } = await supabase.from('products').insert(json);
+      const { error: insertError } = await supabaseClient.from('products').insert(json);
       if (insertError) {
         console.error('Import error:', insertError);
         alert('Failed to import products: ' + insertError.message);
