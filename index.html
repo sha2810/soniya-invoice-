@@ -2041,8 +2041,6 @@ body.dark-mode {
 
     <!-- External libs -->
     <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js"></script>
-
     <script>
     /*
      * ------------------------
@@ -2367,22 +2365,38 @@ body.dark-mode {
       }
     }
     async function deleteReturn(returnId) {
-    if (!confirm('Are you sure you want to delete this return? This action is irreversible.')) {
-        return;
-    }
-    const { error } = await supabase
-        .from('returns')
-        .delete()
-        .eq('id', returnId);
+      if (!confirm('Delete this return and remove its quantity from stock?')) return;
 
-    if (error) {
-        console.error('Error deleting return:', error);
-        alert('Error deleting return: ' + error.message);
-    } else {
-        alert('Return deleted successfully!');
-        await loadReturns(); // Reload the list to show the change
+      const record = returnsArr.find(item => item.id === returnId);
+      if (!record) return alert('Return not found. Refresh the page and try again.');
+
+      if (record.product_id) {
+        const product = products.find(item => item.id === record.product_id);
+        if (product) {
+          const currentQuantity = Number(product.quantity) || 0;
+          const returnQuantity = Number(record.quantity) || 0;
+          if (currentQuantity < returnQuantity) {
+            return alert('Stock is lower than this return quantity. Reconcile inventory before deleting the return.');
+          }
+          const newQuantity = currentQuantity - returnQuantity;
+          const { error: stockError } = await supabase.from('products').update({ quantity: newQuantity }).eq('id', product.id);
+          if (stockError) return alert('Could not update stock: ' + stockError.message);
+        }
+      }
+
+      const { error } = await supabase.from('returns').delete().eq('id', returnId);
+      if (error) {
+        if (record.product_id) {
+          const product = products.find(item => item.id === record.product_id);
+          if (product) await supabase.from('products').update({ quantity: Number(product.quantity) || 0 }).eq('id', product.id);
+        }
+        return alert('Could not delete return: ' + error.message);
+      }
+
+      await loadReturns();
+      await loadProducts();
+      showToast('success', 'Return deleted', 'Return removed and stock adjusted.');
     }
-}
     function downloadInvoice() {
   const element = document.getElementById('printableInvoice');
   const opt = {
@@ -2669,20 +2683,32 @@ body.dark-mode {
       const { error: itemsErr } = await supabase.from('invoice_items').insert(items);
       if (itemsErr) {
         console.error('generateInvoice insert items error', itemsErr);
-        // not aborting, but notify
+        await supabase.from('invoices').delete().eq('id', invoiceId);
+        alert('Invoice items could not be saved. No sale was completed: ' + itemsErr.message);
+        return;
       }
 
-      // Update stock for each product
+      // Deduct stock and compensate earlier deductions if a later write fails.
+      const stockChanges = [];
       for (const item of invoiceObj.items) {
-        try {
-          const product = products.find(p => p.id === item.productId);
-          if (product) {
-            const newQty = (product.quantity || 0) - item.quantity;
-            await supabase.from('products').update({ quantity: newQty }).eq('id', product.id);
-          }
-        } catch (err) {
-          console.error('Error updating product qty for', item.productId, err);
+        const product = products.find(p => p.id === item.productId);
+        if (!product) continue;
+        const oldQuantity = Number(product.quantity) || 0;
+        const newQuantity = oldQuantity - Number(item.quantity);
+        if (newQuantity < 0) {
+          for (const change of stockChanges) await supabase.from('products').update({ quantity: change.oldQuantity }).eq('id', change.productId);
+          await supabase.from('invoices').delete().eq('id', invoiceId);
+          alert(`Not enough stock for ${product.name}. The sale was cancelled.`);
+          return;
         }
+        const { error: stockError } = await supabase.from('products').update({ quantity: newQuantity }).eq('id', product.id);
+        if (stockError) {
+          for (const change of stockChanges) await supabase.from('products').update({ quantity: change.oldQuantity }).eq('id', change.productId);
+          await supabase.from('invoices').delete().eq('id', invoiceId);
+          alert('Stock could not be updated. The sale was cancelled: ' + stockError.message);
+          return;
+        }
+        stockChanges.push({ productId: product.id, oldQuantity });
       }
 
       // Refresh data and show invoice
@@ -2727,7 +2753,6 @@ body.dark-mode {
             <p>Phone: +91-XXXXXXXXXX</p>
           </div>
 
-          <div class="print-row"><span>Invoice #:</span><span></span></div>
           <div class="print-row"><span>Date:</span><span>${new Date(invoice.date).toLocaleDateString()}</span></div>
           <hr style="margin:10px 0;">
           ${productImageHtml}
@@ -2736,13 +2761,13 @@ body.dark-mode {
           ${invoice.items.map(item => `
             <div class="print-row"><span>${item.name}</span><span></span></div>
             <div class="print-row" style="font-size:10px;"><span>${item.size || ''}, ${item.color || ''}</span><span></span></div>
-            <div class="print-row"><span>${item.quantity} x ₹${item.price}</span><span>₹${item.total.toFixed(2)}</span></div>
+            <div class="print-row"><span>${item.quantity} x ₹${Number(item.price) || 0}</span><span>₹${(Number(item.total) || 0).toFixed(2)}</span></div>
           `).join('')}
 
           <div class="print-total">
-            <div class="print-row"><span>Subtotal:</span><span>₹${invoice.subtotal.toFixed(2)}</span></div>
-            <div class="print-row"><span>Discount:</span><span>-₹${invoice.discount.toFixed(2)}</span></div>
-            <div class="print-row" style="font-size:14px;"><span>TOTAL:</span><span>₹${invoice.total.toFixed(2)}</span></div>
+            <div class="print-row"><span>Subtotal:</span><span>₹${(Number(invoice.subtotal) || 0).toFixed(2)}</span></div>
+            <div class="print-row"><span>Discount:</span><span>-₹${(Number(invoice.discount) || 0).toFixed(2)}</span></div>
+            <div class="print-row" style="font-size:14px;"><span>TOTAL:</span><span>₹${(Number(invoice.total) || 0).toFixed(2)}</span></div>
           </div>
 
           <div style="text-align:center;margin-top:20px;font-size:10px;">
@@ -2779,8 +2804,6 @@ body.dark-mode {
       location.reload();
     }
 
-    function downloadInvoice(){ alert('PDF download can be implemented with jsPDF or html2pdf.'); }
-
     function displayInvoices() {
       const invoicesList = document.getElementById('invoicesList');
       const searchTerm = document.getElementById('invoiceSearch')?.value.toLowerCase() || '';
@@ -2812,31 +2835,45 @@ body.dark-mode {
       }
 
       try {
-        // First delete invoice items
-        const { error: itemsError } = await supabase
-          .from('invoice_items')
-          .delete()
-          .eq('invoice_id', invoiceId);
-
-        if (itemsError) {
-          console.error('Error deleting invoice items:', itemsError);
-          showToast('error', 'Error', 'Failed to delete invoice items');
+        const invoice = invoices.find(item => item.id === invoiceId);
+        if (!invoice) {
+          showToast('error', 'Error', 'Invoice not found. Refresh and try again.');
           return;
         }
 
-        // Then delete the invoice
+        const items = invoice.invoice_items || [];
+        const quantities = new Map();
+        items.forEach(item => {
+          if (item.product_id) quantities.set(item.product_id, (quantities.get(item.product_id) || 0) + (Number(item.quantity) || 0));
+        });
+        const restored = [];
+        for (const [productId, quantity] of quantities) {
+          const product = products.find(item => item.id === productId);
+          if (!product) continue;
+          const oldQuantity = Number(product.quantity) || 0;
+          const { error: stockError } = await supabase.from('products').update({ quantity: oldQuantity + quantity }).eq('id', productId);
+          if (stockError) {
+            for (const change of restored) await supabase.from('products').update({ quantity: change.oldQuantity }).eq('id', change.productId);
+            showToast('error', 'Error', 'Could not restore stock; invoice was kept.');
+            return;
+          }
+          restored.push({ productId, oldQuantity });
+        }
+
+        // The documented schema cascades invoice items when the invoice is deleted.
         const { error: invoiceError } = await supabase
           .from('invoices')
           .delete()
           .eq('id', invoiceId);
 
         if (invoiceError) {
+          for (const change of restored) await supabase.from('products').update({ quantity: change.oldQuantity }).eq('id', change.productId);
           console.error('Error deleting invoice:', invoiceError);
           showToast('error', 'Error', 'Failed to delete invoice');
           return;
         }
 
-        // Refresh data
+        await loadProducts();
         await loadInvoices();
         showToast('success', 'Success', 'Invoice deleted successfully');
       } catch (error) {
@@ -2906,16 +2943,21 @@ body.dark-mode {
         credit_amount: (product.selling_price || 0) * quantity
       };
 
-      const { error: insertErr } = await supabase.from('returns').insert([returnRecord]);
-      if (insertErr) {
-        console.error('processReturn insert error', insertErr);
-        alert('Error saving return: ' + insertErr.message);
+      const oldQty = Number(product.quantity) || 0;
+      const newQty = oldQty + quantity;
+      const { error: stockError } = await supabase.from('products').update({ quantity: newQty }).eq('id', product.id);
+      if (stockError) {
+        alert('Stock could not be updated: ' + stockError.message);
         return;
       }
 
-      // Update stock
-      const newQty = (product.quantity || 0) + quantity;
-      await supabase.from('products').update({ quantity: newQty }).eq('id', product.id);
+      const { error: insertErr } = await supabase.from('returns').insert([returnRecord]);
+      if (insertErr) {
+        await supabase.from('products').update({ quantity: oldQty }).eq('id', product.id);
+        console.error('processReturn insert error', insertErr);
+        alert('Return could not be saved. Stock update was rolled back: ' + insertErr.message);
+        return;
+      }
 
       document.getElementById('returnForm').reset();
       await loadReturns();
@@ -3128,59 +3170,41 @@ async function generateReport(period) {
 
     const startISO = startDate.toISOString();
     const endISO = endDate.toISOString();
+    const toLocalDate = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
-    // Fetch all necessary data with a single query
-    const { data: reportData, error } = await supabase
-        .from('invoices')
-        .select(`
-            total,
-            customer_id,
-            invoice_items(
-                product_id,
-                quantity,
-                price,
-                purchase_price,
-                products(name, category)
-            )
-        `)
-        .gte('created_at', startISO) // Assuming 'created_at' is your date field
-        .lte('created_at', endISO);
+    const [{ data: reportData, error }, { data: reportExpenses, error: expensesError }, { data: allProducts, error: productsError }] = await Promise.all([
+        supabase.from('invoices').select('id, date, total, invoice_items(*)').gte('date', startISO).lte('date', endISO),
+        supabase.from('expenses').select('amount, category, date').gte('date', toLocalDate(startDate)).lte('date', toLocalDate(endDate)),
+        supabase.from('products').select('id, name, category, quantity, purchase_price')
+    ]);
 
-    // Fetch expenses and customers separately as they are for different reports
-    const { data: reportExpenses } = await supabase
-        .from('expenses')
-        .select('amount, category');
-        
-    const { data: customersData } = await supabase.from('customers').select('*');
-
-    if (error) {
-        console.error('Report generation error:', error);
-        alert('Failed to fetch data for the report.');
+    if (error || expensesError || productsError) {
+        const reportError = error || expensesError || productsError;
+        console.error('Report generation error:', reportError);
+        alert('Failed to fetch report data: ' + reportError.message);
         return;
     }
+    const safeExpenses = reportExpenses || [];
+    const safeProducts = allProducts || [];
+    const productById = new Map(safeProducts.map(product => [product.id, product]));
 
     // --- Data Processing ---
     let totalSales = 0;
     const salesByCategory = {};
     const productSales = {};
     const productProfit = {};
-    const customerSpending = {};
 
     reportData.forEach(inv => {
         totalSales += inv.total || 0;
         
-        // Customer insights
-        if (inv.customer_id) {
-            customerSpending[inv.customer_id] = (customerSpending[inv.customer_id] || 0) + inv.total;
-        }
-
         const items = inv.invoice_items || [];
         items.forEach(item => {
-            const productName = item.products.name;
-            const productCategory = item.products.category;
-            const productQuantity = item.quantity;
-            const productPrice = item.price;
-            const purchasePrice = item.purchase_price;
+            const product = productById.get(item.product_id);
+            const productName = item.name || product?.name || 'Unknown product';
+            const productCategory = product?.category || 'Uncategorized';
+            const productQuantity = Number(item.quantity) || 0;
+            const productPrice = Number(item.price) || 0;
+            const purchasePrice = Number(item.purchase_price) || 0;
 
             // Sales by category
             salesByCategory[productCategory] = (salesByCategory[productCategory] || 0) + (productPrice * productQuantity);
@@ -3220,7 +3244,7 @@ async function generateReport(period) {
         return sum + items.reduce((subSum, item) => subSum + ((item.purchase_price || 0) * (item.quantity || 0)), 0);
     }, 0);
     const grossProfit = totalRevenue - totalPurchaseCost;
-    const totalExpenses = reportExpenses.reduce((sum, exp) => sum + (exp.amount || 0), 0);
+    const totalExpenses = safeExpenses.reduce((sum, exp) => sum + (Number(exp.amount) || 0), 0);
     const netProfit = grossProfit - totalExpenses;
 
     document.getElementById('reportRevenue').textContent = `₹${totalRevenue.toFixed(2)}`;
@@ -3236,7 +3260,7 @@ async function generateReport(period) {
 
     // Display expense breakdown
     const expenseBreakdown = {};
-    reportExpenses.forEach(exp => {
+    safeExpenses.forEach(exp => {
         const category = exp.category || 'Uncategorized';
         expenseBreakdown[category] = (expenseBreakdown[category] || 0) + exp.amount;
     });
@@ -3247,31 +3271,20 @@ async function generateReport(period) {
 
     // Customer Insights
     const topCustomersList = document.getElementById('topCustomersList');
-    const sortedCustomers = Object.entries(customerSpending).sort(([, a], [, b]) => b - a).slice(0, 10);
-    topCustomersList.innerHTML = sortedCustomers.map(([customerId, totalSpent]) => {
-        const customer = customersData.find(c => c.id === parseInt(customerId));
-        const customerName = customer ? customer.name : `Customer #${customerId}`;
-        return `<li class="report-item"><span>${customerName}:</span><span>₹${totalSpent.toFixed(2)}</span></li>`;
-    }).join('');
+    topCustomersList.innerHTML = '<li class="report-item">Customer details are not recorded in this database.</li>';
 
     // Inventory Report
-    const { data: allProducts, error: productError } = await supabase.from('products').select('*');
-    if (productError) {
-        console.error('Failed to fetch product data:', productError);
-        return;
-    }
-
-    const totalProductsCount = allProducts.length;
-    const totalInventoryValue = allProducts.reduce((sum, product) => sum + (product.stock || 0) * (product.purchase_price || 0), 0);
+    const totalProductsCount = safeProducts.length;
+    const totalInventoryValue = safeProducts.reduce((sum, product) => sum + (Number(product.quantity) || 0) * (Number(product.purchase_price) || 0), 0);
 
     document.getElementById('totalProductsCount').textContent = totalProductsCount;
     document.getElementById('totalInventoryValue').textContent = `₹${totalInventoryValue.toFixed(2)}`;
 
     const stockLevelsList = document.getElementById('stockLevelsList');
-    stockLevelsList.innerHTML = allProducts.sort((a, b) => (a.stock || 0) - (b.stock || 0)).map(product => `
+    stockLevelsList.innerHTML = safeProducts.sort((a, b) => (Number(a.quantity) || 0) - (Number(b.quantity) || 0)).map(product => `
         <li class="report-item">
             <span>${product.name}:</span>
-            <span style="color:${product.stock > 10 ? 'green' : 'orange'};">${product.stock || 0} in stock</span>
+            <span style="color:${product.quantity > 10 ? 'green' : 'orange'};">${product.quantity || 0} in stock</span>
         </li>
     `).join('');
 
@@ -3588,24 +3601,23 @@ async function handleExcelImport(event) {
     // -------------------------
     // Helpers & UI - Tabs, search etc
     // -------------------------
-    function showTab(tabId) {
-  // Hide all tabs
-  document.querySelectorAll('.tab-content').forEach(el => el.style.display = 'none');
-  // Show selected tab
-  document.getElementById(tabId).style.display = 'block';
-}
-
     function showTab(tabName, element) {
       const tabs = document.querySelectorAll('.tab-content');
       tabs.forEach(tab => tab.classList.remove('active'));
       const buttons = document.querySelectorAll('.nav-tab');
       buttons.forEach(btn => btn.classList.remove('active'));
-      document.getElementById(tabName).classList.add('active');
+
+      const selectedTab = document.getElementById(tabName);
+      if (!selectedTab) return;
+      selectedTab.classList.add('active');
       if (element) element.classList.add('active');
 
       if (tabName === 'inventory') displayInventory();
       if (tabName === 'alerts') displayLowStockAlerts();
       if (tabName === 'suppliers') displaySuppliers();
+      if (typeof updateBreadcrumbs === 'function') updateBreadcrumbs(tabName);
+
+      selectedTab.style.animation = 'slideUp 0.4s ease-out';
     }
 
     function searchInvoices(){ displayInvoices(); }
@@ -3623,11 +3635,6 @@ async function handleExcelImport(event) {
     // Init: load everything
     // -------------------------
     document.addEventListener('DOMContentLoaded', async function() {
-      // Ensure user set SUPABASE_URL / SUPABASE_KEY
-      if ('https://fmxrnqaauabwpgqibbgo.supabase.co' || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZteHJucWFhdWFid3BncWliYmdvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTY1NTQxMjMsImV4cCI6MjA3MjEzMDEyM30.nSPmqoXZa4htX0_h7jOCW0XrHzomFbEZFkZSchvU7bk") {
-    console.warn("⚠️ Please set SUPABASE_URL and SUPABASE_KEY at the top of the script.");
-  }
-
   await loadProducts();
   await loadInvoices();
   await loadExpenses();
@@ -3821,19 +3828,6 @@ async function handleExcelImport(event) {
             </div>
         `;
     }
-
-    // --- Enhanced showTab function ---
-    const originalShowTab = showTab;
-    showTab = function(tabName, element) {
-        originalShowTab(tabName, element);
-        updateBreadcrumbs(tabName);
-        
-        // Add page transition effect
-        const activeTab = document.querySelector('.tab-content.active');
-        if (activeTab) {
-            activeTab.style.animation = 'slideUp 0.4s ease-out';
-        }
-    };
 
     // --- Sidebar Toggle Function ---
     function toggleSidebar() {
