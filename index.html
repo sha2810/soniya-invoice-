@@ -2906,7 +2906,12 @@ body.dark-mode {
 
       if (supabaseClient && !usingLocalFallback) {
         try {
-          const { error: insertError } = await supabaseClient.from('products').insert([product]);
+          let { error: insertError } = await supabaseClient.from('products').insert([product]);
+          if (insertError && String(insertError.message || '').includes('supplier_id')) {
+            const { supplier_id, ...legacyProduct } = product;
+            legacyProduct.supplier = suppliers.find(s => s.id === supplier_id)?.name || null;
+            ({ error: insertError } = await supabaseClient.from('products').insert([legacyProduct]));
+          }
           if (insertError) throw insertError;
           if (file) {
             const imageUrl = await uploadImage(file, productId);
@@ -2980,7 +2985,12 @@ body.dark-mode {
 
       if (supabaseClient && !usingLocalFallback) {
         try {
-          const { error } = await supabaseClient.from('products').update(values).eq('id', productId);
+          let { error } = await supabaseClient.from('products').update(values).eq('id', productId);
+          if (error && String(error.message || '').includes('supplier_id')) {
+            const { supplier_id, ...legacyValues } = values;
+            legacyValues.supplier = suppliers.find(s => s.id === supplier_id)?.name || null;
+            ({ error } = await supabaseClient.from('products').update(legacyValues).eq('id', productId));
+          }
           if (error) throw error;
         } catch (err) {
           console.error('updateProduct error', err);
