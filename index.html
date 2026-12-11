@@ -2126,17 +2126,17 @@ body.dark-mode {
                 <div class="form-row">
                     <div class="form-group">
                         <label>Purchase Price:</label>
-                        <input type="number" id="purchasePrice" step="0.01">
+                        <input type="number" id="purchasePrice" step="0.01" min="0">
                     </div>
                     <div class="form-group">
                         <label>Selling Price:</label>
-                        <input type="number" id="sellingPrice" step="0.01">
+                        <input type="number" id="sellingPrice" step="0.01" min="0">
                     </div>
                 </div>
                 <div class="form-row">
                     <div class="form-group">
                         <label>Quantity:</label>
-                        <input type="number" id="productQuantity">
+                        <input type="number" id="productQuantity" min="0" step="1">
                     </div>
                     <div class="form-group">
                         <label>Supplier:</label>
@@ -2233,7 +2233,10 @@ body.dark-mode {
         </div>
 
         <div id="alerts" class="tab-content">
-            <h2>🚨 Low Stock Alerts</h2>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;flex-wrap:wrap;">
+                <h2>🚨 Low Stock &amp; Reorder List</h2>
+                <button type="button" class="btn btn-secondary" onclick="exportReorderList()">⬇️ Download Reorder CSV</button>
+            </div>
             <div id="lowStockAlertsList" class="product-grid">
                 <p>No low stock alerts at this time. All good!</p>
             </div>
@@ -2243,7 +2246,7 @@ body.dark-mode {
             <h2>💳 Create Invoice</h2>
             <div class="search-bar">
                 <span class="search-icon">🔍</span>
-                <input type="text" id="productSearchBilling" placeholder="Search products to add..." oninput="searchProductsForBilling()" autocomplete="off">
+                <input type="text" id="productSearchBilling" placeholder="Scan barcode or search product..." oninput="searchProductsForBilling()" onkeydown="if(event.key==='Enter'){event.preventDefault();addScannedProductToInvoice();}" autocomplete="off" aria-label="Scan barcode or search for a product">
                 <div id="productSuggestions" style="display: none; position: absolute; background: white; border: 1px solid #ddd; border-radius: 5px; max-height: 200px; overflow-y: auto; width: 100%; z-index: 10;"></div>
             </div>
 
@@ -2281,8 +2284,8 @@ body.dark-mode {
             </div>
 
             <div class="form-group">
-                <label>Overall Discount (%):</label>
-                <input type="number" id="overallDiscount" value="0" min="0" max="100" onchange="calculateTotal()">
+                <label>Overall Discount (₹):</label>
+                <input type="number" id="overallDiscount" value="0" min="0" step="0.01" oninput="calculateTotal()">
             </div>
 
             <div class="invoice-total">
@@ -2292,14 +2295,23 @@ body.dark-mode {
             </div>
 
             <div class="form-group">
-                <button class="btn btn-success" onclick="generateInvoice()">🧾 Generate Invoice</button>
-                <button class="btn btn-secondary" onclick="clearBilling()">🗑️ Clear All</button>
+                <button type="button" id="generateInvoiceBtn" class="btn btn-success" onclick="generateInvoice()">🧾 Generate Invoice</button>
+                <button type="button" id="clearBillingBtn" class="btn btn-secondary" onclick="clearBilling()">🗑️ Clear All</button>
+                <button type="button" id="holdBillingBtn" class="btn btn-info" onclick="holdCurrentBill()">⏸️ Hold Bill</button>
+            </div>
+            <div class="product-card" style="margin-top:1rem;">
+                <h3>Held Bills <small style="font-weight:400;color:var(--text-secondary);">(saved on this device)</small></h3>
+                <div id="heldBillsList">No held bills.</div>
             </div>
         </div>
         
         <div id="returns" class="tab-content">
             <h2>🔄 Product Returns</h2>
             <form id="returnForm" onsubmit="processReturn(event)">
+                <div class="form-group">
+                    <label>Original Invoice Number:</label>
+                    <input type="number" id="returnInvoiceNumber" min="1" required>
+                </div>
                 <div class="form-row">
                     <div class="form-group">
                         <label>Product Barcode/ID:</label>
@@ -2307,7 +2319,7 @@ body.dark-mode {
                     </div>
                     <div class="form-group">
                         <label>Quantity to Return:</label>
-                        <input type="number" id="returnQuantity" min="1" required>
+                        <input type="number" id="returnQuantity" min="1" step="1" required>
                     </div>
                 </div>
                 <div class="form-group">
@@ -2385,7 +2397,7 @@ body.dark-mode {
                     </div>
                     <div class="form-group">
                         <label>Amount:</label>
-                        <input type="number" id="expenseAmount" step="0.01" required>
+                        <input type="number" id="expenseAmount" step="0.01" min="0.01" required>
                     </div>
                 </div>
                 <button type="submit" class="btn">➕ Add Expense</button>
@@ -2552,10 +2564,9 @@ body.dark-mode {
                 <strong style="font-size: 0.85rem;">🧾 Invoice Print Size (mm)</strong>
                 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem;">
                     <label for="invoiceWidthMm" style="margin: 0; font-size: 0.75rem;">W</label>
-                    <input type="number" id="invoiceWidthMm" value="50" min="25" max="210" step="1" onchange="saveInvoiceSize()" style="width: 68px; padding: 0.35rem 0.5rem; min-height: 36px;">
+                    <input type="number" id="invoiceWidthMm" value="58" min="25" max="210" step="1" onchange="saveInvoiceSize()" style="width: 68px; padding: 0.35rem 0.5rem; min-height: 36px;">
                     <label for="invoiceHeightMm" style="margin: 0; font-size: 0.75rem;">H</label>
-                    <input type="number" id="invoiceHeightMm" value="25" min="15" max="297" step="1" onchange="saveInvoiceSize()" style="width: 68px; padding: 0.35rem 0.5rem; min-height: 36px;">
-                    <button type="button" class="btn btn-secondary" style="padding: 0.35rem 0.6rem; min-height: 36px; font-size: 0.7rem;" onclick="setInvoicePreset(50, 25)">50×25</button>
+                    <input type="number" id="invoiceHeightMm" value="80" min="80" max="297" step="1" onchange="saveInvoiceSize()" style="width: 68px; padding: 0.35rem 0.5rem; min-height: 36px;">
                     <button type="button" class="btn btn-secondary" style="padding: 0.35rem 0.6rem; min-height: 36px; font-size: 0.7rem;" onclick="setInvoicePreset(58, 80)">58×80</button>
                     <button type="button" class="btn btn-secondary" style="padding: 0.35rem 0.6rem; min-height: 36px; font-size: 0.7rem;" onclick="setInvoicePreset(80, 120)">80×120</button>
                 </div>
@@ -2586,6 +2597,8 @@ body.dark-mode {
     let returnsArr = [];
     let currentInvoiceItems = [];
     let customCategories = [];
+    let pendingSaleId = null;
+    let invoiceSaveInProgress = false;
 
     async function loadCategories() {
       customCategories = await readDeviceTable('categories', []);
@@ -2634,29 +2647,46 @@ body.dark-mode {
       showToast('success', 'Category Added', `"${name}" added to category list.`, 2500);
     }
     let html5QrCode = null;
-    let usingLocalFallback = false;
+    let usingLocalFallback = (() => { try { return localStorage.getItem('soniya_local_mode') === 'true'; } catch (_) { return false; } })();
     let productsUsesLegacySupplier = false;
     let invoiceItemsUsesLegacySchema = false;
     let confirmResolver = null;
+
     function updateAuthUI() {
       const badge = document.getElementById('authStatusBadge');
       const btn = document.getElementById('authActionBtn');
       if (!badge || !btn) return;
       if (usingLocalFallback || !supabaseClient) {
         badge.textContent = '🗄️ Local Device DB (SoniyaDressesDB)';
-        btn.style.display = 'inline-block';
+        btn.style.display = supabaseClient ? 'inline-block' : 'none';
         btn.onclick = async () => {
           usingLocalFallback = false;
+          try { localStorage.removeItem('soniya_local_mode'); } catch (_) {}
           if (navigator.storage && typeof navigator.storage.persist === 'function') {
-        try { await navigator.storage.persist(); } catch (e) {}
-      }
-      await reloadAllData();
+            try { await navigator.storage.persist(); } catch (e) {}
+          }
+          await reloadAllData();
           updateAuthUI();
         };
       } else {
-        badge.textContent = '☁️ Cloud Connected';
+        badge.textContent = '☁️ Supabase · no sign-in';
+        badge.title = 'Cloud data is accessible with anonymous permissions; it is not protected by a user login.';
         btn.style.display = 'none';
       }
+    }
+
+    async function loadApplicationData() {
+      setupFormAutoSave('productForm', ['productName', 'productCategory', 'productSize', 'productColor']);
+      displayHeldBills();
+      loadLabelSize();
+      loadInvoiceSize();
+      loadPrintMode();
+      loadLabelPrintMode();
+      await loadCategories();
+      await reloadAllData();
+      updateAuthUI();
+      showTab('dashboard', document.querySelector('.nav-tab'));
+      showToast('success', 'Welcome!', 'Soniya Dresses system is ready');
     }
 
     async function reloadAllData() {
@@ -2715,6 +2745,10 @@ body.dark-mode {
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
+    }
+
+    function inlineStringArg(value) {
+      return escapeHtml(JSON.stringify(String(value ?? '')));
     }
 
     function makeUUID() {
@@ -2883,11 +2917,19 @@ body.dark-mode {
       }
     }
 
-    function notifyFallbackOnce() {
+    function notifyFallbackOnce(error) {
+      const status = Number(error?.status || error?.statusCode || 0);
+      if (status && status < 500) {
+        showToast('error', 'Cloud Request Failed', error.message || 'Check database permissions and the deployed schema.');
+        return false;
+      }
       if (!usingLocalFallback) {
         usingLocalFallback = true;
-        showToast('info', 'Offline / Local Mode', 'Database unreachable; using local browser storage.', 6000);
+        try { localStorage.setItem('soniya_local_mode', 'true'); } catch (_) {}
+        showToast('warning', 'Local Device Mode', 'Cloud is unavailable. New changes stay on this device and are not shared automatically.', 9000);
       }
+      updateAuthUI();
+      return true;
     }
 
     // -------------------------
@@ -2930,22 +2972,28 @@ body.dark-mode {
     // -------------------------
     // Loaders: load data from Supabase with local fallback
     // -------------------------
+    async function fetchAllRows(buildQuery) {
+      const pageSize = 500;
+      const rows = [];
+      for (let from = 0; ; from += pageSize) {
+        const { data, error } = await buildQuery().range(from, from + pageSize - 1);
+        if (error) throw error;
+        rows.push(...(data || []));
+        if (!data || data.length < pageSize) return rows;
+      }
+    }
+
     async function loadProducts() {
       if (supabaseClient && !usingLocalFallback) {
         try {
-          const { data, error } = await supabaseClient
-            .from('products')
-            .select('*')
-            .order('date_added', { ascending: false });
-          if (error) throw error;
-          products = Array.isArray(data) ? data : [];
+          products = await fetchAllRows(() => supabaseClient.from('products').select('*').order('date_added', { ascending: false }));
           if (products.length > 0 && !('supplier_id' in products[0]) && ('supplier' in products[0])) {
             productsUsesLegacySupplier = true;
           }
           writeLocalStore('products', products);
         } catch (err) {
           console.error('loadProducts error', err);
-          notifyFallbackOnce();
+          if (!notifyFallbackOnce(err)) return;
           products = await readDeviceTable('products', []);
         }
       } else {
@@ -2961,31 +3009,28 @@ body.dark-mode {
     async function loadSuppliers() {
       if (supabaseClient && !usingLocalFallback) {
         try {
-          const { data, error } = await supabaseClient.from('suppliers').select('*');
-          if (error) throw error;
-          suppliers = Array.isArray(data) ? data : [];
+          suppliers = await fetchAllRows(() => supabaseClient.from('suppliers').select('*'));
           writeLocalStore('suppliers', suppliers);
         } catch (err) {
           console.error('loadSuppliers error', err);
-          notifyFallbackOnce();
+          if (!notifyFallbackOnce(err)) return;
           suppliers = await readDeviceTable('suppliers', []);
         }
       } else {
         suppliers = await readDeviceTable('suppliers', []);
       }
       displaySuppliers();
+      displayLowStockAlerts();
     }
 
     async function loadExpenses() {
       if (supabaseClient && !usingLocalFallback) {
         try {
-          const { data, error } = await supabaseClient.from('expenses').select('*').order('date', { ascending: false });
-          if (error) throw error;
-          expenses = Array.isArray(data) ? data : [];
+          expenses = await fetchAllRows(() => supabaseClient.from('expenses').select('*').order('date', { ascending: false }));
           writeLocalStore('expenses', expenses);
         } catch (err) {
           console.error('loadExpenses error', err);
-          notifyFallbackOnce();
+          if (!notifyFallbackOnce(err)) return;
           expenses = await readDeviceTable('expenses', []);
         }
       } else {
@@ -2998,12 +3043,7 @@ body.dark-mode {
     async function loadInvoices() {
       if (supabaseClient && !usingLocalFallback) {
         try {
-          const { data, error } = await supabaseClient
-            .from('invoices')
-            .select('*, invoice_items(*)')
-            .order('date', { ascending: false });
-          if (error) throw error;
-          invoices = Array.isArray(data) ? data : [];
+          invoices = await fetchAllRows(() => supabaseClient.from('invoices').select('*, invoice_items(*)').order('date', { ascending: false }));
           for (const inv of invoices) {
             if (inv.invoice_items && inv.invoice_items.length > 0) {
               const sample = inv.invoice_items[0];
@@ -3016,7 +3056,7 @@ body.dark-mode {
           writeLocalStore('invoices', invoices);
         } catch (err) {
           console.error('loadInvoices error', err);
-          notifyFallbackOnce();
+          if (!notifyFallbackOnce(err)) return;
           invoices = await readDeviceTable('invoices', []);
         }
       } else {
@@ -3029,13 +3069,11 @@ body.dark-mode {
     async function loadReturns() {
       if (supabaseClient && !usingLocalFallback) {
         try {
-          const { data, error } = await supabaseClient.from('returns').select('*').order('date', { ascending: false });
-          if (error) throw error;
-          returnsArr = Array.isArray(data) ? data : [];
+          returnsArr = await fetchAllRows(() => supabaseClient.from('returns').select('*').order('date', { ascending: false }));
           writeLocalStore('returns', returnsArr);
         } catch (err) {
           console.error('loadReturns error', err);
-          notifyFallbackOnce();
+          if (!notifyFallbackOnce(err)) return;
           returnsArr = await readDeviceTable('returns', []);
         }
       } else {
@@ -3064,8 +3102,13 @@ body.dark-mode {
         barcode: generateBarcode(),
         date_added: new Date().toISOString(),
         image: null,
-        min_stock_quantity: parseInt(document.getElementById('productThreshold').value, 10) || 5
+        min_stock_quantity: parseInt(document.getElementById('productThreshold').value || '5', 10)
       };
+
+      if (![product.purchase_price, product.selling_price].every(value => Number.isFinite(value) && value >= 0) || !Number.isInteger(product.quantity) || product.quantity < 0 || !Number.isInteger(product.min_stock_quantity) || product.min_stock_quantity < 0) {
+        showToast('warning', 'Invalid Product Values', 'Prices and stock must be zero or greater; quantities must be whole numbers.');
+        return;
+      }
 
       const file = document.getElementById('productImage').files[0];
 
@@ -3092,11 +3135,8 @@ body.dark-mode {
           }
         } catch (err) {
           console.error('addProduct error', err?.message || err);
-          if (err?.message) showToast('warning', 'Saved Locally', 'Supabase: ' + err.message, 5000);
-          notifyFallbackOnce();
-          if (file) product.image = await readFileAsDataUrl(await compressImage(file));
-          products.unshift(product);
-          writeLocalStore('products', products);
+          showToast('error', 'Product Not Saved', err?.message || 'The cloud could not save this product.');
+          return;
         }
       } else {
         if (file) product.image = await readFileAsDataUrl(await compressImage(file));
@@ -3145,8 +3185,13 @@ body.dark-mode {
         selling_price: parseFloat(document.getElementById('sellingPrice').value) || 0,
         quantity: parseInt(document.getElementById('productQuantity').value, 10) || 0,
         supplier_id: document.getElementById('productSupplier').value || null,
-        min_stock_quantity: parseInt(document.getElementById('productThreshold').value, 10) || 5
+        min_stock_quantity: parseInt(document.getElementById('productThreshold').value || '5', 10)
       };
+
+      if (![values.purchase_price, values.selling_price].every(value => Number.isFinite(value) && value >= 0) || !Number.isInteger(values.quantity) || values.quantity < 0 || !Number.isInteger(values.min_stock_quantity) || values.min_stock_quantity < 0) {
+        showToast('warning', 'Invalid Product Values', 'Prices and stock must be zero or greater; quantities must be whole numbers.');
+        return;
+      }
 
       const file = document.getElementById('productImage').files[0];
       if (file) {
@@ -3170,9 +3215,8 @@ body.dark-mode {
           if (error) throw error;
         } catch (err) {
           console.error('updateProduct error', err);
-          notifyFallbackOnce();
-          products = products.map(p => p.id === productId ? { ...p, ...values } : p);
-          writeLocalStore('products', products);
+          showToast('error', 'Product Not Updated', err?.message || 'The cloud could not update this product.');
+          return;
         }
       } else {
         products = products.map(p => p.id === productId ? { ...p, ...values } : p);
@@ -3198,9 +3242,8 @@ body.dark-mode {
           if (error) throw error;
         } catch (err) {
           console.error('deleteProduct error', err);
-          notifyFallbackOnce();
-          products = products.filter(p => p.id !== productId);
-          writeLocalStore('products', products);
+          showToast('error', 'Product Not Deleted', err?.message || 'The cloud could not delete this product.');
+          return;
         }
       } else {
         products = products.filter(p => p.id !== productId);
@@ -3220,7 +3263,7 @@ body.dark-mode {
         return;
       }
 
-      if (record.product_id) {
+      if (record.product_id && (!supabaseClient || usingLocalFallback)) {
         const product = products.find(item => item.id === record.product_id);
         if (product) {
           const currentQuantity = Number(product.quantity) || 0;
@@ -3244,12 +3287,14 @@ body.dark-mode {
       }
 
       if (supabaseClient && !usingLocalFallback) {
-        const { error } = await supabaseClient.from('returns').delete().eq('id', returnId);
+        let error;
+        try {
+          ({ error } = await supabaseClient.rpc('delete_return', { p_return_id: returnId }));
+        } catch (err) {
+          showToast('error', 'Error', 'Could not delete return: ' + (err?.message || 'Network request failed.'));
+          return;
+        }
         if (error) {
-          if (record.product_id) {
-            const product = products.find(item => item.id === record.product_id);
-            if (product) await supabaseClient.from('products').update({ quantity: Number(product.quantity) || 0 }).eq('id', product.id);
-          }
           showToast('error', 'Error', 'Could not delete return: ' + error.message);
           return;
         }
@@ -3311,9 +3356,9 @@ body.dark-mode {
           <p><strong>Price:</strong> ₹${Number(product.selling_price || 0).toFixed(2)} | <strong>Stock:</strong> ${Number(product.quantity || 0)}</p>
           <p><strong>Supplier:</strong> ${escapeHtml((suppliers.find(s => s.id === product.supplier_id)?.name) || product.supplier || '-')}</p>
           <div>
-            <button class="btn btn-secondary" onclick="editProduct('${escapeHtml(product.id)}')">✏️ Edit</button>
-            <button class="btn btn-danger" onclick="deleteProduct('${escapeHtml(product.id)}')">🗑️ Delete</button>
-            <button class="btn btn-info" onclick="printBarcode('barcode-${escapeHtml(product.id)}', '${escapeHtml(product.id)}')">🖨️ Print Barcode</button>
+            <button class="btn btn-secondary" onclick="editProduct(${inlineStringArg(product.id)})">✏️ Edit</button>
+            <button class="btn btn-danger" onclick="deleteProduct(${inlineStringArg(product.id)})">🗑️ Delete</button>
+            <button class="btn btn-info" onclick="printBarcode(${inlineStringArg(`barcode-${product.id}`)}, ${inlineStringArg(product.id)})">🖨️ Print Barcode</button>
           </div>
         </div>
       `).join('');
@@ -3389,21 +3434,62 @@ body.dark-mode {
     function displayLowStockAlerts() {
       const alertsList = document.getElementById('lowStockAlertsList');
       if (!alertsList) return;
-      const lowStockProducts = products.filter(p => (Number(p.quantity) || 0) <= (Number(p.min_stock_quantity) || 5));
-      if (lowStockProducts.length > 0) {
-        alertsList.innerHTML = lowStockProducts.map(product => `
-          <div class="product-card">
-            <h3>${escapeHtml(product.name)}</h3>
-            <p><strong>Barcode:</strong> ${escapeHtml(product.barcode || '')}</p>
-            <p><strong>Category:</strong> ${escapeHtml(product.category || 'Uncategorized')}</p>
-            <p><strong>Current Stock:</strong> <span style="color: #ff4757; font-weight: bold;">${Number(product.quantity) || 0}</span></p>
-            <p><strong>Threshold:</strong> ${Number(product.min_stock_quantity) || 5}</p>
-            <button class="btn" onclick="editProduct('${escapeHtml(product.id)}')">✏️ Reorder</button>
-          </div>
-        `).join('');
-      } else {
+      const reorderRows = getReorderRows();
+      if (!reorderRows.length) {
         alertsList.innerHTML = '<p>No low stock alerts at this time. All good!</p>';
+        return;
       }
+      const groups = new Map();
+      reorderRows.forEach(row => groups.set(row.supplier, [...(groups.get(row.supplier) || []), row]));
+      alertsList.innerHTML = Array.from(groups, ([supplier, rows]) => `
+        <section class="product-card">
+          <h3>Supplier: ${escapeHtml(supplier)}</h3>
+          ${rows.map(({ product, quantity, threshold, reorderQuantity }) => `
+            <div class="invoice-item">
+              <div>${escapeHtml(product.name)} (${escapeHtml(product.size || '-')}, ${escapeHtml(product.color || '-')})</div>
+              <div>${escapeHtml(product.barcode || '')}</div>
+              <div>Stock: ${quantity}</div>
+              <div>Minimum: ${threshold}</div>
+              <div>To minimum: ${reorderQuantity}</div>
+              <div><button type="button" class="btn" onclick="editProduct(${inlineStringArg(product.id)})">Update Stock</button></div>
+            </div>
+          `).join('')}
+        </section>
+      `).join('');
+    }
+
+    function getReorderRows() {
+      return products.map(product => {
+        const quantity = Number(product.quantity) || 0;
+        const rawThreshold = Number(product.min_stock_quantity ?? 5);
+        const threshold = Number.isFinite(rawThreshold) ? rawThreshold : 5;
+        return {
+          product,
+          quantity,
+          threshold,
+          reorderQuantity: Math.max(0, threshold - quantity),
+          supplier: String(suppliers.find(s => s.id === product.supplier_id)?.name || product.supplier || 'Unassigned')
+        };
+      }).filter(row => row.quantity <= row.threshold)
+        .sort((a, b) => a.supplier.localeCompare(b.supplier) || String(a.product.name || '').localeCompare(String(b.product.name || '')));
+    }
+
+    function exportReorderList() {
+      const rows = [['Supplier', 'Product', 'Barcode', 'Current Stock', 'Minimum Stock', 'Qty to Reach Minimum']];
+      getReorderRows().forEach(({ supplier, product, quantity, threshold, reorderQuantity }) => {
+        rows.push([supplier, product.name, product.barcode || '', quantity, threshold, reorderQuantity]);
+      });
+      const csv = rows.map(row => row.map(value => {
+        let text = String(value ?? '');
+        if (/^[\s\u0000-\u001f]*[=+\-@]/.test(text)) text = "'" + text;
+        return `"${text.replace(/"/g, '""')}"`;
+      }).join(',')).join('\r\n');
+      const url = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'soniya-dresses-reorder-list.csv';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
     // -------------------------
@@ -3426,7 +3512,7 @@ body.dark-mode {
       let suggestionsHtml = '';
       if (filteredProducts.length > 0) {
         suggestionsHtml = filteredProducts.map(p => `
-          <div style="padding:10px;border-bottom:1px solid #eee;cursor:pointer;color:#1e293b;" onclick="addProductToInvoice('${escapeHtml(p.id)}')">
+          <div style="padding:10px;border-bottom:1px solid #eee;cursor:pointer;color:#1e293b;" onclick="addProductToInvoice(${inlineStringArg(p.id)})">
             ${escapeHtml(p.name)} - ${escapeHtml(p.barcode || '')} (₹${Number(p.selling_price || 0).toFixed(2)}, Stock: ${Number(p.quantity)})
           </div>
         `).join('');
@@ -3437,7 +3523,22 @@ body.dark-mode {
       suggestions.style.display = 'block';
     }
 
+    function addScannedProductToInvoice() {
+      const input = document.getElementById('productSearchBilling');
+      const search = input?.value.trim().toLowerCase();
+      if (!search) return;
+      const product = products.find(p => String(p.barcode || '').trim().toLowerCase() === search)
+        || products.find(p => String(p.name || '').trim().toLowerCase() === search);
+      if (!product) {
+        showToast('warning', 'Select a Product', 'Choose a matching product from the suggestions.');
+        return;
+      }
+      addProductToInvoice(product.id);
+      input?.focus();
+    }
+
     function addProductToInvoice(productId) {
+      if (invoiceSaveInProgress) return;
       const product = products.find(p => p.id === productId);
       if (!product) return;
 
@@ -3546,8 +3647,8 @@ body.dark-mode {
 
     function calculateTotal() {
       const subtotal = currentInvoiceItems.reduce((sum, item) => sum + (Number(item.total) || 0), 0);
-      const overallDiscount = Math.min(100, Math.max(0, parseFloat(document.getElementById('overallDiscount')?.value) || 0));
-      const discountAmount = (subtotal * overallDiscount) / 100;
+      const requestedDiscount = Math.max(0, parseFloat(document.getElementById('overallDiscount')?.value) || 0);
+      const discountAmount = Math.min(subtotal, requestedDiscount);
       const total = subtotal - discountAmount;
       document.getElementById('subtotal').textContent = subtotal.toFixed(2);
       document.getElementById('discountAmount').textContent = discountAmount.toFixed(2);
@@ -3555,10 +3656,16 @@ body.dark-mode {
     }
 
     async function generateInvoice() {
+      if (invoiceSaveInProgress) return;
       if (currentInvoiceItems.length === 0) {
         showToast('warning', 'Empty Invoice', 'Please add at least one product.');
         return;
       }
+      invoiceSaveInProgress = true;
+      const billingControls = Array.from(document.querySelectorAll('#billing button, #billing input, #billing select'));
+      const previousDisabledStates = billingControls.map(control => control.disabled);
+      billingControls.forEach(control => control.disabled = true);
+      try {
       const invoiceNumber = generateInvoiceNumber();
       const customerName = document.getElementById('customerName')?.value.trim() || 'Walk-in Customer';
       const customerPhone = document.getElementById('customerPhone')?.value.trim() || '';
@@ -3575,106 +3682,44 @@ body.dark-mode {
         items: [...currentInvoiceItems]
       };
 
-      let invoiceId = makeUUID();
-      const invoiceDate = new Date().toISOString();
-
+      let invoiceId = pendingSaleId || makeUUID();
+      pendingSaleId = invoiceId;
+      let invoiceDate = new Date().toISOString();
       let resolvedInvoiceNumber = invoiceNumber;
       if (supabaseClient && !usingLocalFallback) {
         try {
-          const { data: invoiceData, error: invoiceError } = await supabaseClient.from('invoices').insert([{
-            subtotal: invoiceObj.subtotal,
-            discount: invoiceObj.discount,
-            total: invoiceObj.total
-          }]).select('id, invoice_number').single();
+          const { data: invoiceData, error: invoiceError } = await supabaseClient.rpc('create_sale', {
+            p_invoice_id: invoiceId,
+            p_customer_name: customerName,
+            p_customer_phone: customerPhone || null,
+            p_payment_method: paymentMethod,
+            p_subtotal: invoiceObj.subtotal,
+            p_discount: invoiceObj.discount,
+            p_total: invoiceObj.total,
+            p_items: invoiceObj.items.map(item => ({
+              product_id: item.productId,
+              name: item.name,
+              size: item.size || null,
+              color: item.color || null,
+              price: item.price,
+              purchase_price: item.purchasePrice,
+              quantity: item.quantity,
+              discount: item.discount,
+              total: item.total
+            }))
+          });
           if (invoiceError) throw invoiceError;
-          invoiceId = invoiceData.id;
-          if (invoiceData.invoice_number != null) {
-            resolvedInvoiceNumber = invoiceData.invoice_number;
+          const savedInvoice = Array.isArray(invoiceData) ? invoiceData[0] : invoiceData;
+          invoiceId = savedInvoice?.id || invoiceId;
+          if (savedInvoice?.invoice_number != null) {
+            resolvedInvoiceNumber = savedInvoice.invoice_number;
             invoiceObj.invoice_number = resolvedInvoiceNumber;
           }
-
-          const buildModernItems = () => invoiceObj.items.map(i => ({
-            invoice_id: invoiceId,
-            product_id: i.productId,
-            product_name: i.name,
-            sku_or_barcode: i.barcode || null,
-            size: i.size,
-            color: i.color,
-            price: i.price,
-            purchase_price: i.purchasePrice,
-            quantity: i.quantity,
-            discount: i.discount,
-            total: i.total
-          }));
-          const buildLegacyItems = () => invoiceObj.items.map(i => ({
-            invoice_id: invoiceId,
-            product_id: i.productId,
-            name: i.name,
-            size: i.size,
-            color: i.color,
-            price: i.price,
-            purchase_price: i.purchasePrice,
-            quantity: i.quantity,
-            discount: i.discount,
-            total: i.total
-          }));
-
-          let candidateItems = invoiceItemsUsesLegacySchema ? buildLegacyItems() : buildModernItems();
-          let { error: itemsErr } = await supabaseClient.from('invoice_items').insert(candidateItems);
-          if (itemsErr) {
-            console.error('invoice_items insert error:', itemsErr.message || itemsErr);
-            const msg = String(itemsErr.message || '');
-            if (msg.includes('product_name') || msg.includes('sku_or_barcode')) {
-              invoiceItemsUsesLegacySchema = true;
-              candidateItems = buildLegacyItems();
-              ({ error: itemsErr } = await supabaseClient.from('invoice_items').insert(candidateItems));
-            }
-            // Strip any single missing column reported by PostgREST schema cache and retry once
-            if (itemsErr) {
-              const colMatch = String(itemsErr.message || '').match(/Could not find the '([^']+)' column/);
-              if (colMatch && colMatch[1]) {
-                const badCol = colMatch[1];
-                candidateItems = candidateItems.map(row => {
-                  const copy = { ...row };
-                  delete copy[badCol];
-                  return copy;
-                });
-                ({ error: itemsErr } = await supabaseClient.from('invoice_items').insert(candidateItems));
-              }
-            }
-          }
-          if (itemsErr) {
-            console.error('invoice_items final error:', itemsErr.message || itemsErr);
-            await supabaseClient.from('invoices').delete().eq('id', invoiceId);
-            showToast('error', 'Invoice Failed', 'Invoice items could not be saved: ' + itemsErr.message);
-            return;
-          }
-
-          const stockChanges = [];
-          for (const item of invoiceObj.items) {
-            const product = products.find(p => p.id === item.productId);
-            if (!product) continue;
-            const oldQuantity = Number(product.quantity) || 0;
-            const newQuantity = oldQuantity - Number(item.quantity);
-            if (newQuantity < 0) {
-              for (const change of stockChanges) await supabaseClient.from('products').update({ quantity: change.oldQuantity }).eq('id', change.productId);
-              await supabaseClient.from('invoices').delete().eq('id', invoiceId);
-              showToast('error', 'Stock Error', `Not enough stock for ${product.name}. Sale cancelled.`);
-              return;
-            }
-            const { error: stockError } = await supabaseClient.from('products').update({ quantity: newQuantity }).eq('id', product.id);
-            if (stockError) {
-              for (const change of stockChanges) await supabaseClient.from('products').update({ quantity: change.oldQuantity }).eq('id', change.productId);
-              await supabaseClient.from('invoices').delete().eq('id', invoiceId);
-              showToast('error', 'Stock Error', 'Stock could not be updated: ' + stockError.message);
-              return;
-            }
-            stockChanges.push({ productId: product.id, oldQuantity });
-          }
+          invoiceDate = savedInvoice?.date || invoiceDate;
         } catch (err) {
           console.error('generateInvoice error', err);
-          notifyFallbackOnce();
-          saveInvoiceLocally(invoiceId, invoiceDate, invoiceObj);
+          showToast('error', 'Invoice Not Saved', err.message || 'The cloud could not confirm this sale. Check Invoice History before retrying.');
+          return;
         }
       } else {
         if (!saveInvoiceLocally(invoiceId, invoiceDate, invoiceObj)) return;
@@ -3696,8 +3741,13 @@ body.dark-mode {
         total: invoiceObj.total
       });
       clearBilling();
+      pendingSaleId = null;
       updateDashboard();
       showToast('success', 'Invoice Generated', `Invoice #${resolvedInvoiceNumber} created.`);
+      } finally {
+        invoiceSaveInProgress = false;
+        billingControls.forEach((control, index) => control.disabled = previousDisabledStates[index]);
+      }
     }
 
     function saveInvoiceLocally(invoiceId, invoiceDate, invoiceObj) {
@@ -3741,8 +3791,99 @@ body.dark-mode {
       return true;
     }
 
+    function getHeldBills() {
+      try {
+        const heldBills = JSON.parse(localStorage.getItem('soniya_held_bills') || '[]');
+        return Array.isArray(heldBills) ? heldBills.filter(bill => bill && bill.id && Array.isArray(bill.items)) : [];
+      } catch (error) {
+        return [];
+      }
+    }
+
+    function saveHeldBills(heldBills) {
+      try {
+        localStorage.setItem('soniya_held_bills', JSON.stringify(heldBills));
+        return true;
+      } catch (error) {
+        showToast('error', 'Could Not Save Bill', 'Device storage is full or unavailable.');
+        return false;
+      }
+    }
+
+    function displayHeldBills() {
+      const container = document.getElementById('heldBillsList');
+      if (!container) return;
+      const heldBills = getHeldBills();
+      container.innerHTML = heldBills.length ? heldBills.map(bill => `
+        <div class="invoice-item">
+          <div>${escapeHtml(bill.customerName || 'Walk-in Customer')}</div>
+          <div>${bill.items.length} item(s)</div>
+          <div>₹${(Number(bill.total) || 0).toFixed(2)}</div>
+          <div>${escapeHtml(new Date(bill.createdAt).toLocaleString())}</div>
+          <div><button type="button" class="btn btn-success" onclick="resumeHeldBill(${inlineStringArg(bill.id)})">Resume</button></div>
+          <div><button type="button" class="btn btn-danger" onclick="deleteHeldBill(${inlineStringArg(bill.id)})">Delete</button></div>
+        </div>
+      `).join('') : '<p>No held bills.</p>';
+    }
+
+    function holdCurrentBill() {
+      if (invoiceSaveInProgress) return;
+      if (!currentInvoiceItems.length) {
+        showToast('warning', 'Empty Bill', 'Add a product before holding this bill.');
+        return;
+      }
+      const heldBills = getHeldBills();
+      const subtotal = currentInvoiceItems.reduce((sum, item) => sum + (Number(item.total) || 0), 0);
+      const overallDiscountAmount = Math.min(subtotal, Math.max(0, Number(document.getElementById('overallDiscount')?.value) || 0));
+      const draft = {
+        id: makeUUID(),
+        saleId: pendingSaleId,
+        createdAt: new Date().toISOString(),
+        customerName: document.getElementById('customerName')?.value.trim() || '',
+        customerPhone: document.getElementById('customerPhone')?.value.trim() || '',
+        paymentMethod: document.getElementById('paymentMethod')?.value || 'Cash',
+        overallDiscountAmount,
+        total: subtotal - overallDiscountAmount,
+        items: currentInvoiceItems.map(item => ({ ...item }))
+      };
+      if (!saveHeldBills([draft, ...heldBills])) return;
+      clearBilling();
+      displayHeldBills();
+      showToast('success', 'Bill Held', 'Saved on this device.');
+    }
+
+    function resumeHeldBill(id) {
+      if (invoiceSaveInProgress) return;
+      if (currentInvoiceItems.length) {
+        showToast('warning', 'Current Bill Is Not Empty', 'Hold or clear the current bill before resuming another.');
+        return;
+      }
+      const heldBills = getHeldBills();
+      const draft = heldBills.find(bill => bill.id === id);
+      if (!draft) return;
+      if (!saveHeldBills(heldBills.filter(bill => bill.id !== id))) return;
+      currentInvoiceItems = draft.items.map(item => ({ ...item }));
+      pendingSaleId = draft.saleId || null;
+      document.getElementById('customerName').value = draft.customerName || '';
+      document.getElementById('customerPhone').value = draft.customerPhone || '';
+      document.getElementById('paymentMethod').value = draft.paymentMethod || 'Cash';
+      const draftSubtotal = draft.items.reduce((sum, item) => sum + (Number(item.total) || 0), 0);
+      // Convert older held bills, which stored this field as a percentage.
+      const draftDiscountAmount = draft.overallDiscountAmount ?? (draftSubtotal * (Math.min(100, Math.max(0, Number(draft.discountPercent) || 0)) / 100));
+      document.getElementById('overallDiscount').value = draftDiscountAmount || 0;
+      displayInvoiceItems();
+      displayHeldBills();
+      document.getElementById('productSearchBilling').focus();
+    }
+
+    async function deleteHeldBill(id) {
+      if (!await showConfirmModal('Delete Held Bill', 'Delete this saved bill from this device?')) return;
+      if (saveHeldBills(getHeldBills().filter(bill => bill.id !== id))) displayHeldBills();
+    }
+
     function clearBilling() {
       currentInvoiceItems = [];
+      pendingSaleId = null;
       const discInput = document.getElementById('overallDiscount');
       if (discInput) discInput.value = '0';
       const custName = document.getElementById('customerName');
@@ -3768,7 +3909,7 @@ body.dark-mode {
             <p class="print-sub">Main Road, Pandharkawda</p>
           </div>
 
-          <div class="print-row print-bold"><span>Inv: #${escapeHtml(invoice.invoice_number != null ? String(invoice.invoice_number) : String(invoice.id).slice(0, 12))}</span><span>${new Date(invoice.date).toLocaleDateString()}</span></div>
+          <div class="print-row print-bold"><span>Date:</span><span>${new Date(invoice.date).toLocaleDateString()}</span></div>
           ${invoice.customer_name && invoice.customer_name !== 'Walk-in Customer' ? `<div class="print-row"><span>${escapeHtml(invoice.customer_name)}</span><span>${escapeHtml(invoice.payment_method || '')}</span></div>` : (invoice.payment_method ? `<div class="print-row"><span>Pay: ${escapeHtml(invoice.payment_method)}</span><span></span></div>` : '')}
           <hr class="print-divider">
           ${itemsList.map(item => `
@@ -3794,11 +3935,14 @@ body.dark-mode {
       document.getElementById('printModal').style.display = 'none';
     }
 
-    function getInvoiceSize() {
+    function getInvoiceSize(invoice = currentModalInvoice) {
       let w = parseFloat(document.getElementById('invoiceWidthMm')?.value);
       let h = parseFloat(document.getElementById('invoiceHeightMm')?.value);
-      if (!w || w < 25) w = 50;
-      if (!h || h < 15) h = 25;
+      if (!w || w < 25) w = 58;
+      if (!h || h < 80) h = 80;
+      const itemCount = invoice && Array.isArray(invoice.items) ? invoice.items.length : 0;
+      const contentHeight = 48 + itemCount * 7 + (invoice?.customer_name ? 6 : 0) + (Number(invoice?.discount) > 0 ? 6 : 0);
+      h = Math.max(h, contentHeight);
       return { width: w, height: h };
     }
 
@@ -3813,21 +3957,21 @@ body.dark-mode {
       const wInput = document.getElementById('invoiceWidthMm');
       const hInput = document.getElementById('invoiceHeightMm');
       if (wInput) wInput.value = width;
-      if (hInput) hInput.value = height;
+      if (hInput) hInput.value = Math.max(80, height);
       saveInvoiceSize();
       showToast('success', 'Invoice Size Updated', `Set to ${width}mm × ${height}mm`, 2500);
     }
 
     function loadInvoiceSize() {
       try {
-        const saved = localStorage.getItem('soniya_invoice_size');
+      const saved = localStorage.getItem('soniya_invoice_size');
         if (saved) {
           const parsed = JSON.parse(saved);
           if (parsed.width && document.getElementById('invoiceWidthMm')) {
             document.getElementById('invoiceWidthMm').value = parsed.width;
           }
           if (parsed.height && document.getElementById('invoiceHeightMm')) {
-            document.getElementById('invoiceHeightMm').value = parsed.height;
+            document.getElementById('invoiceHeightMm').value = Math.max(80, parsed.height);
           }
         }
       } catch (e) {}
@@ -3943,16 +4087,16 @@ body.dark-mode {
 
     function buildEscPosReceipt(invoice) {
       const inv = invoice || { id: '0', date: new Date().toISOString(), items: [], subtotal: 0, discount: 0, total: 0 };
-      const invNo = inv.invoice_number != null ? String(inv.invoice_number) : String(inv.id).slice(0, 12);
       const sep = '--------------------------------\n';
       let text = '';
       text += '\x1B\x40'; // ESC @ init
       text += '\x1B\x61\x01'; // Center
       text += '\x1B\x45\x01SONIYA DRESSES\x1B\x45\x00\n';
+      if (inv.is_credit_note) text += 'CREDIT NOTE\n';
       text += 'Main Road, Pandharkawda\n';
       text += sep;
       text += '\x1B\x61\x00'; // Left
-      text += `Inv: #${invNo}   ${new Date(inv.date).toLocaleDateString()}\n`;
+      text += `Date: ${new Date(inv.date).toLocaleDateString()}\n`;
       if (inv.customer_name && inv.customer_name !== 'Walk-in Customer') {
         text += `Cust: ${inv.customer_name}\n`;
       }
@@ -3985,8 +4129,7 @@ body.dark-mode {
       } else if (mode === 'thermal-serial') {
         if (!connectedSerialPort || !connectedSerialPort.writable) throw new Error('Serial printer not connected.');
         const writer = connectedSerialPort.writable.getWriter();
-        await writer.write(bytes);
-        writer.releaseLock();
+        try { await writer.write(bytes); } finally { writer.releaseLock(); }
       } else if (mode === 'thermal-bt') {
         if (!connectedBtChar) throw new Error('Bluetooth printer not connected.');
         const chunkSize = 100;
@@ -4009,7 +4152,7 @@ body.dark-mode {
       }
       const printableEl = document.getElementById('printableInvoice');
       const printContent = printableEl.innerHTML;
-      const { width, height } = getInvoiceSize();
+      const { width, height } = getInvoiceSize(currentModalInvoice);
       const itemCount = Math.max(1, printableEl.querySelectorAll('.print-item-row').length);
       const dimScale = Math.min(width / 50, height / 25);
       const densityFactor = itemCount > 2 ? Math.max(0.65, 2.2 / itemCount) : 1;
@@ -4025,7 +4168,7 @@ body.dark-mode {
           html, body.is-printing {
             width: ${width}mm !important;
             height: ${height}mm !important;
-            overflow: hidden !important;
+            overflow: visible !important;
           }
           #directPrintArea .print-invoice {
             width: ${width}mm !important;
@@ -4041,7 +4184,7 @@ body.dark-mode {
             display: flex !important;
             flex-direction: column !important;
             justify-content: space-between !important;
-            overflow: hidden !important;
+            overflow: visible !important;
             page-break-inside: avoid !important;
             break-inside: avoid !important;
           }
@@ -4094,9 +4237,9 @@ body.dark-mode {
           <p><strong>Total:</strong> ₹${(Number(inv.total) || 0).toFixed(2)}</p>
           <p><strong>Items:</strong> ${inv.invoice_items ? inv.invoice_items.length : 0}</p>
           <div>
-            <button class="btn btn-secondary" onclick="viewInvoice('${escapeHtml(inv.id)}')">👁️ View</button>
-            <button class="btn" onclick="reprintInvoice('${escapeHtml(inv.id)}')">🖨️ Print</button>
-            <button class="btn btn-danger" onclick="deleteInvoice('${escapeHtml(inv.id)}')">🗑️ Delete</button>
+            <button class="btn btn-secondary" onclick="viewInvoice(${inlineStringArg(inv.id)})">👁️ View</button>
+            <button class="btn" onclick="reprintInvoice(${inlineStringArg(inv.id)})">🖨️ Print</button>
+            <button class="btn btn-danger" onclick="deleteInvoice(${inlineStringArg(inv.id)})">🗑️ Delete</button>
           </div>
         </div>
       `).join('');
@@ -4112,6 +4255,10 @@ body.dark-mode {
           showToast('error', 'Error', 'Invoice not found. Refresh and try again.');
           return;
         }
+        if ((!supabaseClient || usingLocalFallback) && returnsArr.some(ret => ret.invoice_id === invoiceId)) {
+          showToast('error', 'Invoice Has Returns', 'Delete is blocked because this invoice has linked returns.');
+          return;
+        }
 
         const items = invoice.invoice_items || [];
         const quantities = new Map();
@@ -4121,24 +4268,9 @@ body.dark-mode {
         });
 
         if (supabaseClient && !usingLocalFallback) {
-          const restored = [];
-          for (const [productId, quantity] of quantities) {
-            const product = products.find(item => item.id === productId);
-            if (!product) continue;
-            const oldQuantity = Number(product.quantity) || 0;
-            const { error: stockError } = await supabaseClient.from('products').update({ quantity: oldQuantity + quantity }).eq('id', productId);
-            if (stockError) {
-              for (const change of restored) await supabaseClient.from('products').update({ quantity: change.oldQuantity }).eq('id', change.productId);
-              showToast('error', 'Error', 'Could not restore stock; invoice was kept.');
-              return;
-            }
-            restored.push({ productId, oldQuantity });
-          }
-
-          const { error: invoiceError } = await supabaseClient.from('invoices').delete().eq('id', invoiceId);
+          const { error: invoiceError } = await supabaseClient.rpc('delete_sale', { p_invoice_id: invoiceId });
           if (invoiceError) {
-            for (const change of restored) await supabaseClient.from('products').update({ quantity: change.oldQuantity }).eq('id', change.productId);
-            showToast('error', 'Error', 'Failed to delete invoice');
+            showToast('error', 'Error', invoiceError.message || 'Failed to delete invoice');
             return;
           }
         } else {
@@ -4185,6 +4317,10 @@ body.dark-mode {
       } else {
         showPrintModal({
           id: inv.id,
+          invoice_number: inv.invoice_number,
+          customer_name: inv.customer_name,
+          customer_phone: inv.customer_phone,
+          payment_method: inv.payment_method,
           date: inv.date,
           items: inv.invoice_items || [],
           subtotal: inv.subtotal || 0,
@@ -4201,6 +4337,7 @@ body.dark-mode {
     // -------------------------
     async function processReturn(event) {
       event.preventDefault();
+      const invoiceNumber = document.getElementById('returnInvoiceNumber').value.trim();
       const barcode = document.getElementById('returnBarcode').value.trim();
       const quantity = parseInt(document.getElementById('returnQuantity').value, 10);
       const reason = document.getElementById('returnReason').value.trim();
@@ -4210,40 +4347,66 @@ body.dark-mode {
         showToast('error', 'Product Not Found', 'Please check the barcode or product ID.');
         return;
       }
+      let invoice = invoices.find(inv => String(inv.invoice_number) === invoiceNumber);
+      if (supabaseClient && !usingLocalFallback) {
+        try {
+          const { data, error } = await supabaseClient.from('invoices').select('*, invoice_items(*)').eq('invoice_number', Number(invoiceNumber)).limit(1).maybeSingle();
+          if (error) throw error;
+          invoice = data;
+        } catch (err) {
+          showToast('error', 'Invoice Lookup Failed', err?.message || 'Could not look up the original invoice.');
+          return;
+        }
+      }
+      if (!invoice) {
+        showToast('error', 'Invoice Not Found', 'Enter the original invoice number for this return.');
+        return;
+      }
       if (isNaN(quantity) || quantity <= 0) {
         showToast('warning', 'Invalid Quantity', 'Please enter a valid quantity.');
         return;
       }
+      const saleItems = invoice.invoice_items || [];
+      const soldItems = saleItems.filter(item => (item.product_id || item.productId) === product.id);
+      const soldQuantity = soldItems.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0);
+      const alreadyReturned = returnsArr.filter(ret => ret.invoice_id === invoice.id && ret.product_id === product.id).reduce((sum, ret) => sum + (Number(ret.quantity) || 0), 0);
+      if (!soldQuantity || alreadyReturned + quantity > soldQuantity) {
+        showToast('error', 'Return Exceeds Sale', 'This invoice does not have enough unreturned units of this product.');
+        return;
+      }
+      const lineAmount = soldItems.reduce((sum, item) => sum + (item.total != null ? (Number(item.total) || 0) : (Number(item.price) || 0) * (Number(item.quantity) || 0)), 0);
+      const invoiceSubtotal = Number(invoice.subtotal) || lineAmount;
+      const discountRate = invoiceSubtotal > 0 ? Math.min(1, (Number(invoice.discount) || 0) / invoiceSubtotal) : 0;
+      const creditAmount = Math.round((lineAmount / soldQuantity) * quantity * (1 - discountRate) * 100) / 100;
+      const returnCost = Math.round(soldItems.reduce((sum, item) => sum + (Number(item.purchase_price ?? item.purchasePrice) || 0) * (Number(item.quantity) || 0), 0) / soldQuantity * quantity * 100) / 100;
 
       const returnRecord = {
         id: makeUUID(),
         date: new Date().toISOString(),
+        invoice_id: invoice.id,
         product_id: product.id,
         product_name: product.name,
         barcode: product.barcode,
         quantity,
         reason,
-        credit_amount: (Number(product.selling_price) || 0) * quantity
+        credit_amount: creditAmount,
+        cost_amount: returnCost
       };
 
-      const oldQty = Number(product.quantity) || 0;
-      const newQty = oldQty + quantity;
-
       if (supabaseClient && !usingLocalFallback) {
-        const { error: stockError } = await supabaseClient.from('products').update({ quantity: newQty }).eq('id', product.id);
-        if (stockError) {
-          showToast('error', 'Error', 'Stock could not be updated: ' + stockError.message);
-          return;
-        }
-        const { id: _id, date: _date, ...dbRecord } = returnRecord;
-        const { error: insertErr } = await supabaseClient.from('returns').insert([dbRecord]);
-        if (insertErr) {
-          await supabaseClient.from('products').update({ quantity: oldQty }).eq('id', product.id);
-          showToast('error', 'Error', 'Return could not be saved: ' + insertErr.message);
+        try {
+          const { data, error } = await supabaseClient.rpc('process_return', {
+            p_return_id: returnRecord.id, p_invoice_id: invoice.id, p_product_id: product.id,
+            p_quantity: quantity, p_reason: reason || null
+          });
+          if (error) throw error;
+          Object.assign(returnRecord, Array.isArray(data) ? data[0] : data);
+        } catch (err) {
+          showToast('error', 'Return Not Saved', err?.message || 'Could not save the return.');
           return;
         }
       } else {
-        product.quantity = newQty;
+        product.quantity = (Number(product.quantity) || 0) + quantity;
         returnsArr.unshift(returnRecord);
         writeLocalStore('products', products);
         writeLocalStore('returns', returnsArr);
@@ -4263,11 +4426,12 @@ body.dark-mode {
         <div class="product-card">
           <h4>Return ID: ${escapeHtml(ret.id)}</h4>
           <p><strong>Date:</strong> ${new Date(ret.date).toLocaleDateString()}</p>
+          <p><strong>Invoice:</strong> ${escapeHtml(ret.invoice_number || ret.invoice_id || 'Legacy return')}</p>
           <p><strong>Product:</strong> ${escapeHtml(ret.product_name)}</p>
           <p><strong>Quantity:</strong> ${Number(ret.quantity) || 0}</p>
           <p><strong>Credit Amount:</strong> ₹${(Number(ret.credit_amount) || 0).toFixed(2)}</p>
           <p><strong>Reason:</strong> ${escapeHtml(ret.reason || '-')}</p>
-          <button class="btn btn-danger" onclick="deleteReturn('${escapeHtml(ret.id)}')">🗑️ Delete</button>
+          <button class="btn btn-danger" onclick="deleteReturn(${inlineStringArg(ret.id)})">🗑️ Delete</button>
         </div>
       `).join('');
       returnsList.innerHTML = '<h3>Return History</h3>' + (items || '<div class="product-card">No returns have been processed yet.</div>');
@@ -4276,6 +4440,11 @@ body.dark-mode {
     function showCreditNoteModal(creditNote) {
       const modal = document.getElementById('printModal');
       const printableInvoice = document.getElementById('printableInvoice');
+      currentModalInvoice = {
+        id: creditNote.id, date: creditNote.date, customer_name: 'Credit Note', payment_method: 'Return', is_credit_note: true,
+        items: [{ name: creditNote.product_name, quantity: creditNote.quantity, price: creditNote.quantity ? creditNote.credit_amount / creditNote.quantity : 0, total: creditNote.credit_amount }],
+        subtotal: creditNote.credit_amount, discount: 0, total: creditNote.credit_amount
+      };
       printableInvoice.innerHTML = `
         <div class="print-invoice">
           <div class="print-header"><h2>SONIYA DRESSES</h2><h3>CREDIT NOTE</h3><p>Main Road, Pandharkawda</p></div>
@@ -4311,9 +4480,8 @@ body.dark-mode {
           if (error) throw error;
         } catch (err) {
           console.error('addSupplier error', err);
-          notifyFallbackOnce();
-          suppliers.push(supplier);
-          writeLocalStore('suppliers', suppliers);
+          showToast('error', 'Supplier Not Saved', err?.message || 'The cloud could not save this supplier.');
+          return;
         }
       } else {
         suppliers.push(supplier);
@@ -4334,9 +4502,8 @@ body.dark-mode {
           if (error) throw error;
         } catch (err) {
           console.error('deleteSupplier error', err);
-          notifyFallbackOnce();
-          suppliers = suppliers.filter(s => s.id !== supplierId);
-          writeLocalStore('suppliers', suppliers);
+          showToast('error', 'Supplier Not Deleted', err?.message || 'The cloud could not delete this supplier.');
+          return;
         }
       } else {
         suppliers = suppliers.filter(s => s.id !== supplierId);
@@ -4364,7 +4531,7 @@ body.dark-mode {
           <h4>${escapeHtml(sup.name)}</h4>
           <p><strong>Contact:</strong> ${escapeHtml(sup.contact_person || '-')}</p>
           <p><strong>Info:</strong> ${escapeHtml(sup.contact_info || '-')}</p>
-          <button class="btn btn-danger" onclick="deleteSupplier('${escapeHtml(sup.id)}')">Delete</button>
+          <button class="btn btn-danger" onclick="deleteSupplier(${inlineStringArg(sup.id)})">Delete</button>
         </div>
       `).join('');
       suppliersGrid.innerHTML = items || '<div class="product-card">No suppliers added yet.</div>';
@@ -4382,6 +4549,10 @@ body.dark-mode {
         description: document.getElementById('expenseDescription').value.trim(),
         amount: parseFloat(document.getElementById('expenseAmount').value) || 0
       };
+      if (!Number.isFinite(expense.amount) || expense.amount <= 0) {
+        showToast('warning', 'Invalid Expense', 'Enter an expense amount greater than zero.');
+        return;
+      }
 
       if (supabaseClient && !usingLocalFallback) {
         try {
@@ -4390,9 +4561,8 @@ body.dark-mode {
           if (error) throw error;
         } catch (err) {
           console.error('addExpense error', err);
-          notifyFallbackOnce();
-          expenses.unshift(expense);
-          writeLocalStore('expenses', expenses);
+          showToast('error', 'Expense Not Saved', err?.message || 'The cloud could not save this expense.');
+          return;
         }
       } else {
         expenses.unshift(expense);
@@ -4413,9 +4583,8 @@ body.dark-mode {
           if (error) throw error;
         } catch (err) {
           console.error('deleteExpense error', err);
-          notifyFallbackOnce();
-          expenses = expenses.filter(e => e.id !== expenseId);
-          writeLocalStore('expenses', expenses);
+          showToast('error', 'Expense Not Deleted', err?.message || 'The cloud could not delete this expense.');
+          return;
         }
       } else {
         expenses = expenses.filter(e => e.id !== expenseId);
@@ -4439,7 +4608,7 @@ body.dark-mode {
           <div>${escapeHtml(exp.category)}</div>
           <div>${escapeHtml(exp.description)}</div>
           <div>₹${(Number(exp.amount) || 0).toFixed(2)}</div>
-          <div><button class="btn btn-danger" onclick="deleteExpense('${escapeHtml(exp.id)}')">❌</button></div>
+          <div><button class="btn btn-danger" onclick="deleteExpense(${inlineStringArg(exp.id)})">❌</button></div>
         </div>
       `).join('');
       expensesList.innerHTML = header + (items || '<div style="padding:1rem;color:var(--text-muted);">No expenses recorded yet.</div>');
@@ -4456,12 +4625,16 @@ body.dark-mode {
       const today = new Date().toDateString();
       const todaySales = invoices
         .filter(inv => new Date(inv.date).toDateString() === today)
-        .reduce((sum, inv) => sum + (Number(inv.total) || 0), 0);
+        .reduce((sum, inv) => sum + (Number(inv.total) || 0), 0)
+        - returnsArr.filter(ret => new Date(ret.date).toDateString() === today).reduce((sum, ret) => sum + (Number(ret.credit_amount) || 0), 0);
       document.getElementById('todaySales').textContent = '₹' + todaySales.toFixed(2);
 
       const totalRevenue = invoices.reduce((sum, inv) => sum + (Number(inv.total) || 0), 0);
       const totalExpenses = expenses.reduce((sum, exp) => sum + (Number(exp.amount) || 0), 0);
-      const totalProfit = totalRevenue - totalExpenses;
+      const totalCost = invoices.reduce((sum, inv) => sum + (inv.invoice_items || []).reduce((sub, item) => sub + (Number(item.purchase_price ?? item.purchasePrice) || 0) * (Number(item.quantity) || 0), 0), 0);
+      const totalReturnCredits = returnsArr.reduce((sum, ret) => sum + (Number(ret.credit_amount) || 0), 0);
+      const returnedCost = returnsArr.reduce((sum, ret) => sum + (Number(ret.cost_amount) || 0), 0);
+      const totalProfit = totalRevenue - totalCost - totalExpenses - totalReturnCredits + returnedCost;
       document.getElementById('totalProfit').textContent = '₹' + totalProfit.toFixed(2);
 
       displayBestSellingProducts();
@@ -4508,21 +4681,19 @@ body.dark-mode {
       let reportData = [];
       let safeExpenses = [];
       let safeProducts = [];
+      let safeReturns = [];
 
       if (supabaseClient && !usingLocalFallback) {
         try {
-          const [{ data: invData, error }, { data: expData, error: expensesError }, { data: prodData, error: productsError }] = await Promise.all([
-            supabaseClient.from('invoices').select('*, invoice_items(*)').gte('date', startISO).lte('date', endISO),
-            supabaseClient.from('expenses').select('amount, category, date').gte('date', startStr).lte('date', endStr),
-            supabaseClient.from('products').select('id, name, category, quantity, purchase_price')
+          [reportData, safeExpenses, safeProducts, safeReturns] = await Promise.all([
+            fetchAllRows(() => supabaseClient.from('invoices').select('*, invoice_items(*)').gte('date', startISO).lte('date', endISO)),
+            fetchAllRows(() => supabaseClient.from('expenses').select('amount, category, date').gte('date', startStr).lte('date', endStr)),
+            fetchAllRows(() => supabaseClient.from('products').select('id, name, category, quantity, purchase_price')),
+            fetchAllRows(() => supabaseClient.from('returns').select('*').gte('date', startISO).lte('date', endISO))
           ]);
-          if (error || expensesError || productsError) throw (error || expensesError || productsError);
-          reportData = invData || [];
-          safeExpenses = expData || [];
-          safeProducts = prodData || [];
         } catch (err) {
           console.error('Report generation error:', err);
-          notifyFallbackOnce();
+          if (!notifyFallbackOnce(err)) return;
         }
       }
 
@@ -4533,6 +4704,7 @@ body.dark-mode {
         });
         safeExpenses = expenses.filter(exp => exp.date >= startStr && exp.date <= endStr);
         safeProducts = products;
+        safeReturns = returnsArr.filter(ret => ret.date >= startISO && ret.date <= endISO);
       }
 
       const productById = new Map(safeProducts.map(product => [product.id, product]));
@@ -4544,6 +4716,9 @@ body.dark-mode {
       reportData.forEach(inv => {
         totalSales += Number(inv.total) || 0;
         const items = inv.invoice_items || [];
+        const lineSubtotal = items.reduce((sum, item) => sum + (item.total != null ? Number(item.total) || 0 : (Number(item.price) || 0) * (Number(item.quantity) || 0)), 0);
+        const invoiceDiscount = Math.max(0, Number(inv.discount) || 0);
+        const discountRate = lineSubtotal > 0 ? Math.min(1, invoiceDiscount / lineSubtotal) : 0;
         items.forEach(item => {
           const product = productById.get(item.product_id || item.productId);
           const productName = item.product_name || item.name || product?.name || 'Unknown product';
@@ -4551,12 +4726,24 @@ body.dark-mode {
           const productQuantity = Number(item.quantity) || 0;
           const productPrice = Number(item.price) || 0;
           const purchasePrice = Number(item.purchase_price ?? item.purchasePrice) || 0;
+          const lineTotal = item.total != null ? Number(item.total) || 0 : productPrice * productQuantity;
+          const netLineTotal = lineTotal * (1 - discountRate);
 
-          salesByCategory[productCategory] = (salesByCategory[productCategory] || 0) + (productPrice * productQuantity);
+          salesByCategory[productCategory] = (salesByCategory[productCategory] || 0) + netLineTotal;
           productSales[productName] = (productSales[productName] || 0) + productQuantity;
-          const profit = (productPrice - purchasePrice) * productQuantity;
+          const profit = netLineTotal - purchasePrice * productQuantity;
           productProfit[productName] = (productProfit[productName] || 0) + profit;
         });
+      });
+
+      safeReturns.forEach(ret => {
+        totalSales -= Number(ret.credit_amount) || 0;
+        const product = productById.get(ret.product_id);
+        const category = product?.category || 'Uncategorized';
+        salesByCategory[category] = (salesByCategory[category] || 0) - (Number(ret.credit_amount) || 0);
+        if (product) productSales[product.name] = (productSales[product.name] || 0) - (Number(ret.quantity) || 0);
+        const cost = Number(ret.cost_amount) || 0;
+        if (product) productProfit[product.name] = (productProfit[product.name] || 0) - (Number(ret.credit_amount) || 0) + cost;
       });
 
       document.getElementById('reportSalesTotal').textContent = `₹${totalSales.toFixed(2)}`;
@@ -4571,11 +4758,11 @@ body.dark-mode {
         <li class="report-item"><span>${escapeHtml(productName)}:</span><span>${quantity} sold</span></li>
       `).join('') || '<li class="report-item">No products sold in this period.</li>';
 
-      const totalRevenue = reportData.reduce((sum, inv) => sum + (Number(inv.total) || 0), 0);
+      const totalRevenue = reportData.reduce((sum, inv) => sum + (Number(inv.total) || 0), 0) - safeReturns.reduce((sum, ret) => sum + (Number(ret.credit_amount) || 0), 0);
       const totalPurchaseCost = reportData.reduce((sum, inv) => {
         const items = inv.invoice_items || [];
         return sum + items.reduce((subSum, item) => subSum + ((Number(item.purchase_price ?? item.purchasePrice) || 0) * (Number(item.quantity) || 0)), 0);
-      }, 0);
+      }, 0) - safeReturns.reduce((sum, ret) => sum + (Number(ret.cost_amount) || 0), 0);
       const grossProfit = totalRevenue - totalPurchaseCost;
       const totalExpenses = safeExpenses.reduce((sum, exp) => sum + (Number(exp.amount) || 0), 0);
       const netProfit = grossProfit - totalExpenses;
@@ -4638,9 +4825,12 @@ body.dark-mode {
           if (pid) counts[pid] = (counts[pid] || 0) + (Number(it.quantity) || 0);
         });
       });
+      returnsArr.forEach(ret => {
+        if (ret.product_id) counts[ret.product_id] = (counts[ret.product_id] || 0) - (Number(ret.quantity) || 0);
+      });
       const arr = Object.entries(counts).map(([id, qty]) => ({ id, qty }));
       arr.sort((a, b) => b.qty - a.qty);
-      const top5 = arr.slice(0, 5).map(x => ({ product: products.find(pp => pp.id === x.id), sold: x.qty })).filter(x => x.product);
+      const top5 = arr.filter(x => x.qty > 0).slice(0, 5).map(x => ({ product: products.find(pp => pp.id === x.id), sold: x.qty })).filter(x => x.product);
 
       container.innerHTML = top5.length
         ? top5.map(x => `
@@ -4712,8 +4902,8 @@ body.dark-mode {
             <p><strong>Size:</strong> ${escapeHtml(product.size || '-')} | <strong>Color:</strong> ${escapeHtml(product.color || '-')}</p>
             <p><strong>Price:</strong> ₹${Number(product.selling_price || 0).toFixed(2)}</p>
             <p><strong>Stock:</strong> ${Number(product.quantity) || 0}</p>
-            <button class="btn" onclick="addProductToInvoice('${escapeHtml(product.id)}')">➕ Add to Invoice</button>
-            <button class="btn btn-info" onclick="printBarcode('scanned-barcode', '${escapeHtml(product.id)}')">🖨️ Print Barcode</button>
+            <button class="btn" onclick="addProductToInvoice(${inlineStringArg(product.id)})">➕ Add to Invoice</button>
+            <button class="btn btn-info" onclick="printBarcode('scanned-barcode', ${inlineStringArg(product.id)})">🖨️ Print Barcode</button>
           </div>
         `;
         if (typeof JsBarcode === 'function' && product.barcode) {
@@ -4748,7 +4938,7 @@ body.dark-mode {
 
       if (products.length > 0) {
         const productHeaders = ['ID', 'Name', 'Category', 'Size', 'Color', 'Purchase Price', 'Selling Price', 'Quantity', 'Supplier', 'Barcode', 'Date Added', 'Min Stock Threshold'];
-        const productData = products.map(p => [p.id, p.name, p.category, p.size, p.color, p.purchase_price, p.selling_price, p.quantity, p.supplier, p.barcode, p.date_added, p.min_stock_quantity]);
+        const productData = products.map(p => [p.id, p.name, p.category, p.size, p.color, p.purchase_price, p.selling_price, p.quantity, suppliers.find(s => s.id === p.supplier_id)?.name || p.supplier || '', p.barcode, p.date_added, p.min_stock_quantity]);
         XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([productHeaders, ...productData]), 'Products');
       }
 
@@ -4796,13 +4986,17 @@ body.dark-mode {
 
       suppliers.forEach(s => {
         lines.push(
-          `INSERT INTO public.suppliers (id, name, contact_person, contact_info, created_at) VALUES (${sqlVal(s.id)}, ${sqlVal(s.name)}, ${sqlVal(s.contact_person)}, ${sqlVal(s.contact_info)}, ${sqlVal(s.created_at || new Date().toISOString())}) ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, contact_person = EXCLUDED.contact_person, contact_info = EXCLUDED.contact_info;`
+          `INSERT INTO public.suppliers (id, name, contact_person, contact_info) VALUES (${sqlVal(s.id)}, ${sqlVal(s.name)}, ${sqlVal(s.contact_person)}, ${sqlVal(s.contact_info)}) ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, contact_person = EXCLUDED.contact_person, contact_info = EXCLUDED.contact_info;`
         );
       });
 
       products.forEach(p => {
+        const supplierColumn = productsUsesLegacySupplier ? 'supplier' : 'supplier_id';
+        const supplierValue = productsUsesLegacySupplier
+          ? (p.supplier || suppliers.find(s => s.id === p.supplier_id)?.name || null)
+          : (p.supplier_id || null);
         lines.push(
-          `INSERT INTO public.products (id, name, category, size, color, supplier_id, barcode, purchase_price, selling_price, quantity, min_stock_quantity, image, date_added) VALUES (${sqlVal(p.id)}, ${sqlVal(p.name)}, ${sqlVal(p.category || 'Uncategorized')}, ${sqlVal(p.size)}, ${sqlVal(p.color)}, ${sqlVal(p.supplier_id)}, ${sqlVal(p.barcode)}, ${sqlVal(Number(p.purchase_price) || 0)}, ${sqlVal(Number(p.selling_price) || 0)}, ${sqlVal(parseInt(p.quantity, 10) || 0)}, ${sqlVal(parseInt(p.min_stock_quantity, 10) || 5)}, ${sqlVal(p.image)}, ${sqlVal(p.date_added || new Date().toISOString())}) ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, category = EXCLUDED.category, size = EXCLUDED.size, color = EXCLUDED.color, supplier_id = EXCLUDED.supplier_id, purchase_price = EXCLUDED.purchase_price, selling_price = EXCLUDED.selling_price, quantity = EXCLUDED.quantity, min_stock_quantity = EXCLUDED.min_stock_quantity, image = EXCLUDED.image;`
+          `INSERT INTO public.products (id, name, category, size, color, ${supplierColumn}, barcode, purchase_price, selling_price, quantity, min_stock_quantity, image, date_added) VALUES (${sqlVal(p.id)}, ${sqlVal(p.name)}, ${sqlVal(p.category || 'Uncategorized')}, ${sqlVal(p.size)}, ${sqlVal(p.color)}, ${sqlVal(supplierValue)}, ${sqlVal(p.barcode)}, ${sqlVal(Number(p.purchase_price) || 0)}, ${sqlVal(Number(p.selling_price) || 0)}, ${sqlVal(parseInt(p.quantity, 10) || 0)}, ${sqlVal(parseInt(p.min_stock_quantity, 10) || 5)}, ${sqlVal(p.image)}, ${sqlVal(p.date_added || new Date().toISOString())}) ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, category = EXCLUDED.category, size = EXCLUDED.size, color = EXCLUDED.color, ${supplierColumn} = EXCLUDED.${supplierColumn}, purchase_price = EXCLUDED.purchase_price, selling_price = EXCLUDED.selling_price, quantity = EXCLUDED.quantity, min_stock_quantity = EXCLUDED.min_stock_quantity, image = EXCLUDED.image;`
         );
       });
 
@@ -4811,8 +5005,11 @@ body.dark-mode {
           `INSERT INTO public.invoices (id, date, subtotal, discount, total, customer_name, customer_phone, payment_method) VALUES (${sqlVal(inv.id)}, ${sqlVal(inv.date || new Date().toISOString())}, ${sqlVal(Number(inv.subtotal) || 0)}, ${sqlVal(Number(inv.discount) || 0)}, ${sqlVal(Number(inv.total) || 0)}, ${sqlVal(inv.customer_name || null)}, ${sqlVal(inv.customer_phone || null)}, ${sqlVal(inv.payment_method || 'Cash')}) ON CONFLICT (id) DO NOTHING;`
         );
         (inv.invoice_items || []).forEach(it => {
+          const itemNameColumn = invoiceItemsUsesLegacySchema ? 'name' : 'product_name';
+          const itemBarcodeColumn = invoiceItemsUsesLegacySchema ? '' : ', sku_or_barcode';
+          const itemBarcodeValue = invoiceItemsUsesLegacySchema ? '' : `, ${sqlVal(it.sku_or_barcode || it.barcode || null)}`;
           lines.push(
-            `INSERT INTO public.invoice_items (id, invoice_id, product_id, product_name, sku_or_barcode, size, color, price, purchase_price, quantity, discount, total) VALUES (${sqlVal(it.id || makeUUID())}, ${sqlVal(inv.id)}, ${sqlVal(it.product_id || it.productId)}, ${sqlVal(it.product_name || it.name || 'Product')}, ${sqlVal(it.sku_or_barcode || it.barcode || null)}, ${sqlVal(it.size)}, ${sqlVal(it.color)}, ${sqlVal(Number(it.price) || 0)}, ${sqlVal(Number(it.purchase_price ?? it.purchasePrice) || 0)}, ${sqlVal(Math.max(1, parseInt(it.quantity, 10) || 1))}, ${sqlVal(Number(it.discount) || 0)}, ${sqlVal(Number(it.total) || 0)}) ON CONFLICT (id) DO NOTHING;`
+            `INSERT INTO public.invoice_items (id, invoice_id, product_id, ${itemNameColumn}${itemBarcodeColumn}, size, color, price, purchase_price, quantity, discount, total) VALUES (${sqlVal(it.id || makeUUID())}, ${sqlVal(inv.id)}, ${sqlVal(it.product_id || it.productId)}, ${sqlVal(it.product_name || it.name || 'Product')}${itemBarcodeValue}, ${sqlVal(it.size)}, ${sqlVal(it.color)}, ${sqlVal(Number(it.price) || 0)}, ${sqlVal(Number(it.purchase_price ?? it.purchasePrice) || 0)}, ${sqlVal(Math.max(1, parseInt(it.quantity, 10) || 1))}, ${sqlVal(Number(it.discount) || 0)}, ${sqlVal(Number(it.total) || 0)}) ON CONFLICT (id) DO NOTHING;`
           );
         });
       });
@@ -4825,7 +5022,7 @@ body.dark-mode {
 
       returnsArr.forEach(r => {
         lines.push(
-          `INSERT INTO public.returns (id, date, product_id, product_name, barcode, quantity, reason, credit_amount) VALUES (${sqlVal(r.id)}, ${sqlVal(r.date || new Date().toISOString())}, ${sqlVal(r.product_id)}, ${sqlVal(r.product_name)}, ${sqlVal(r.barcode)}, ${sqlVal(Math.max(1, parseInt(r.quantity, 10) || 1))}, ${sqlVal(r.reason)}, ${sqlVal(Number(r.credit_amount) || 0)}) ON CONFLICT (id) DO NOTHING;`
+          `INSERT INTO public.returns (id, date, invoice_id, product_id, product_name, barcode, quantity, reason, credit_amount, cost_amount) VALUES (${sqlVal(r.id)}, ${sqlVal(r.date || new Date().toISOString())}, ${sqlVal(r.invoice_id)}, ${sqlVal(r.product_id)}, ${sqlVal(r.product_name)}, ${sqlVal(r.barcode)}, ${sqlVal(Math.max(1, parseInt(r.quantity, 10) || 1))}, ${sqlVal(r.reason)}, ${sqlVal(Number(r.credit_amount) || 0)}, ${sqlVal(Number(r.cost_amount) || 0)}) ON CONFLICT (id) DO NOTHING;`
         );
       });
 
@@ -4871,11 +5068,15 @@ body.dark-mode {
           return;
         }
         const data = JSON.parse(match[1]);
+        if (!data || !Array.isArray(data.products) || !Array.isArray(data.invoices)) throw new Error('Backup is missing required product or invoice data.');
         const confirmed = await showConfirmModal(
           'Restore Offline SQL Backup',
           `Restore ${data.products?.length || 0} products, ${data.invoices?.length || 0} invoices, ${data.expenses?.length || 0} expenses, and ${data.suppliers?.length || 0} suppliers to this device?`
         );
         if (!confirmed) return;
+
+        usingLocalFallback = true;
+        try { localStorage.setItem('soniya_local_mode', 'true'); } catch (_) {}
 
         products = Array.isArray(data.products) ? data.products : [];
         suppliers = Array.isArray(data.suppliers) ? data.suppliers : [];
@@ -4892,6 +5093,7 @@ body.dark-mode {
         writeLocalStore('categories', customCategories);
 
         renderCategoryOptions();
+        updateAuthUI();
         displaySuppliers();
         displayProducts();
         displayInventory();
@@ -4923,6 +5125,7 @@ body.dark-mode {
 
       const reader = new FileReader();
       reader.onload = async function(e) {
+        try {
         const data = new Uint8Array(e.target.result);
         const workbook = XLSX.read(data, { type: 'array' });
         const sheetName = workbook.SheetNames[0];
@@ -4957,7 +5160,11 @@ body.dark-mode {
         if (!confirmed) return;
 
         if (supabaseClient && !usingLocalFallback) {
-          const { error: upsertError } = await supabaseClient.from('products').upsert(mappedRows, { onConflict: 'id' });
+          const importRows = productsUsesLegacySupplier ? mappedRows : mappedRows.map(({ supplier, ...row }) => ({
+            ...row,
+            supplier_id: suppliers.find(s => s.name === supplier)?.id || null
+          }));
+          const { error: upsertError } = await supabaseClient.from('products').upsert(importRows, { onConflict: 'id' });
           if (upsertError) {
             showToast('error', 'Import Failed', upsertError.message);
             return;
@@ -4970,7 +5177,12 @@ body.dark-mode {
         }
         showToast('success', 'Import Complete', `Imported ${mappedRows.length} product(s) safely!`);
         await loadProducts();
+        } catch (err) {
+          console.error('Excel import error', err);
+          showToast('error', 'Import Failed', err?.message || 'Could not read this Excel file.');
+        }
       };
+      reader.onerror = () => showToast('error', 'Import Failed', 'The selected file could not be read.');
       reader.readAsArrayBuffer(file);
       event.target.value = '';
     }
@@ -5360,17 +5572,7 @@ body.dark-mode {
         }
       });
 
-      setupFormAutoSave('productForm', ['productName', 'productCategory', 'productSize', 'productColor']);
-      loadLabelSize();
-      loadInvoiceSize();
-      loadPrintMode();
-      loadLabelPrintMode();
-      await loadCategories();
-
-      await reloadAllData();
-      updateAuthUI();
-      showTab('dashboard', document.querySelector('.nav-tab'));
-      showToast('success', 'Welcome!', 'Soniya Dresses system is ready');
+      await loadApplicationData();
     });
     </script>
     <div id="directPrintArea"></div>
