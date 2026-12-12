@@ -1808,6 +1808,66 @@ body.dark-mode {
             display: none;
         }
 
+        /* Phone layout keeps the existing colours and controls while removing wide rows. */
+        @media (max-width: 768px) {
+            .container { width: 100%; max-width: 100%; padding: 0.65rem; }
+            .app-layout, .main-content, .tab-content { min-width: 0; width: 100%; }
+            .tab-content { padding: 1rem 0.75rem; overflow-wrap: anywhere; }
+            .header { min-height: 64px; }
+            .header h1 { font-size: clamp(1.05rem, 5vw, 1.3rem) !important; }
+            .auth-bar { flex-wrap: wrap; }
+            .form-row, .product-grid, .stats-grid { min-width: 0; }
+            .form-group, .form-group input, .form-group select, .form-group textarea,
+            .search-bar, .search-bar input { max-width: 100%; min-width: 0; }
+            .product-card { min-width: 0; overflow-wrap: anywhere; }
+            #billing .billing-item {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) auto;
+                grid-template-areas: "name action" "price total" "quantity quantity" "discount discount";
+                align-items: center;
+                gap: 0.65rem;
+                text-align: left;
+            }
+            #billing .billing-item > div:nth-child(1) { grid-area: name; font-weight: 600; }
+            #billing .billing-item > div:nth-child(2) { grid-area: price; }
+            #billing .billing-item > div:nth-child(3) { grid-area: quantity; }
+            #billing .billing-item > div:nth-child(4) { grid-area: discount; }
+            #billing .billing-item > div:nth-child(5) { grid-area: total; font-weight: 700; color: var(--primary-color); text-align: right; }
+            #billing .billing-item > div:nth-child(6) { grid-area: action; }
+            #billing .billing-item > div:nth-child(2)::before { content: "Price  "; color: var(--text-secondary); font-weight: 400; }
+            #billing .billing-item > div:nth-child(3)::before { content: "Qty"; display: block; color: var(--text-secondary); font-size: 0.8rem; }
+            #billing .billing-item > div:nth-child(4)::before { content: "Discount"; display: block; color: var(--text-secondary); font-size: 0.8rem; }
+            #billing .billing-item > div:nth-child(5)::before { content: "Total  "; color: var(--text-secondary); font-weight: 400; }
+            #billing .billing-item > div:nth-child(4) { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+            #billing .billing-item > div:nth-child(4)::before { flex-basis: 100%; }
+            #billing .billing-item input, #billing .billing-item select { min-height: 44px; }
+            #billing .billing-item .qty-step-btn { width: 44px; height: 44px; }
+            #billing .billing-item .btn-danger { min-width: 44px; padding: 0.55rem; }
+            #billing .invoice-total { text-align: left; padding: 1rem; }
+            #billing .invoice-total > div { display: flex; justify-content: space-between; gap: 0.5rem; }
+            #billing .invoice-total > div:last-child { border-top: 1px solid rgba(255,255,255,.5); margin-top: .5rem; padding-top: .5rem; }
+            #inventoryList .invoice-item:not(.table-header), #expensesList .expense-item:not(.table-header) {
+                display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.35rem 0.75rem;
+            }
+            #inventoryList .invoice-item:not(.table-header) > div:first-child,
+            #expensesList .expense-item:not(.table-header) > div:nth-child(3) { grid-column: 1 / -1; font-weight: 600; }
+            #inventoryList .invoice-item:not(.table-header) > div:nth-child(4)::before { content: "Stock: "; color: var(--text-secondary); }
+            #inventoryList .invoice-item:not(.table-header) > div:nth-child(5)::before { content: "Value: "; color: var(--text-secondary); }
+            #expensesList .expense-item:not(.table-header) > div:nth-child(4)::before { content: "Amount: "; color: var(--text-secondary); }
+            #invoicesList .product-card > div:last-child { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+            #invoicesList .product-card > div:last-child .btn { flex: 1 1 110px; }
+            #reports .report-item { flex-wrap: wrap; gap: 0.4rem; }
+            #reports .stat-number { font-size: clamp(1.2rem, 5vw, 1.65rem); overflow-wrap: anywhere; }
+            #alerts .btn, #scanner .btn, #returns form > .btn,
+            #suppliers form > .btn, #expenses form > .btn { max-width: 100%; }
+            #printModal .modal-content { max-height: calc(100dvh - 1.5rem); overflow-y: auto; margin: 0.75rem auto; }
+            #printModal #invoicePrintMode { max-width: min(100%, 280px); }
+            #printModal #printableInvoice { max-width: 100%; overflow-x: auto; }
+            body { padding-bottom: calc(78px + env(safe-area-inset-bottom, 0px)); }
+            .mobile-bottom-nav { width: 100%; }
+            .mobile-nav-btn { flex: 1; min-width: 0; padding-inline: 0.15rem; }
+        }
+
         @media print {
             body.is-printing > *:not(#directPrintArea) {
                 display: none !important;
@@ -1872,7 +1932,7 @@ body.dark-mode {
                 <span class="m-icon">📦</span>
                 <span>Stock</span>
             </button>
-            <button type="button" class="mobile-nav-btn" onclick="toggleSidebar()">
+            <button type="button" class="mobile-nav-btn" data-tab="more" onclick="toggleSidebar()" aria-label="Open more pages">
                 <span class="m-icon">☰</span>
                 <span>More</span>
             </button>
@@ -2277,7 +2337,7 @@ body.dark-mode {
                     <div>Product</div>
                     <div>Price</div>
                     <div>Qty</div>
-                    <div>Discount%</div>
+                    <div>Discount</div>
                     <div>Total</div>
                     <div>Action</div>
                 </div>
@@ -2290,7 +2350,8 @@ body.dark-mode {
 
             <div class="invoice-total">
                 <div>Subtotal: ₹<span id="subtotal">0.00</span></div>
-                <div>Discount: -₹<span id="discountAmount">0.00</span></div>
+                <div>Item Discount: -₹<span id="itemDiscountAmount">0.00</span></div>
+                <div>Overall Discount: -₹<span id="discountAmount">0.00</span></div>
                 <div style="font-size: 1.2rem; font-weight: bold;">Total: ₹<span id="totalAmount">0.00</span></div>
             </div>
 
@@ -3551,7 +3612,7 @@ body.dark-mode {
       if (existingItem) {
         if (existingItem.quantity < Number(product.quantity)) {
           existingItem.quantity++;
-          existingItem.total = existingItem.price * existingItem.quantity * (1 - existingItem.discount / 100);
+          recalculateItemTotal(existingItem);
         } else {
           showToast('warning', 'Stock Limit', 'Not enough stock available!');
           return;
@@ -3568,6 +3629,8 @@ body.dark-mode {
           purchasePrice: Number(product.purchase_price) || 0,
           quantity: 1,
           discount: 0,
+          discountMode: 'percent',
+          discountValue: 0,
           total: sellingPrice
         });
       }
@@ -3587,13 +3650,13 @@ body.dark-mode {
           <div>Product</div>
           <div>Price</div>
           <div>Qty</div>
-          <div>Discount%</div>
+          <div>Discount</div>
           <div>Total</div>
           <div>Action</div>
         </div>
       `;
       const items = currentInvoiceItems.map((item, index) => `
-        <div class="invoice-item">
+        <div class="invoice-item billing-item">
           <div>${escapeHtml(item.name)} (${escapeHtml(item.size || '-')}, ${escapeHtml(item.color || '-')})</div>
           <div>₹${Number(item.price).toFixed(2)}</div>
           <div>
@@ -3604,7 +3667,11 @@ body.dark-mode {
             </div>
           </div>
           <div>
-            <input type="number" value="${item.discount}" min="0" max="100" onchange="updateItemDiscount(${index}, this.value)" style="width:70px;padding:5px;">
+            <select aria-label="Discount type" onchange="updateItemDiscountMode(${index}, this.value)" style="width:70px;padding:5px;">
+              <option value="percent" ${item.discountMode !== 'amount' ? 'selected' : ''}>%</option>
+              <option value="amount" ${item.discountMode === 'amount' ? 'selected' : ''}>₹</option>
+            </select>
+            <input type="number" aria-label="Discount value" value="${item.discountValue ?? item.discount ?? 0}" min="0" step="0.01" onchange="updateItemDiscount(${index}, this.value)" style="width:90px;padding:5px;">
           </div>
           <div>₹${Number(item.total).toFixed(2)}</div>
           <div>
@@ -3627,17 +3694,40 @@ body.dark-mode {
         return;
       }
       item.quantity = parsedQty;
-      item.total = item.price * item.quantity * (1 - item.discount / 100);
+      recalculateItemTotal(item);
       displayInvoiceItems();
     }
 
     function updateItemDiscount(index, discount) {
       const item = currentInvoiceItems[index];
       if (!item) return;
-      const parsedDiscount = Math.min(100, Math.max(0, parseFloat(discount) || 0));
-      item.discount = parsedDiscount;
-      item.total = item.price * item.quantity * (1 - item.discount / 100);
+      item.discountValue = Math.max(0, parseFloat(discount) || 0);
+      recalculateItemTotal(item);
       displayInvoiceItems();
+    }
+
+    function updateItemDiscountMode(index, mode) {
+      const item = currentInvoiceItems[index];
+      if (!item) return;
+      item.discountMode = mode === 'amount' ? 'amount' : 'percent';
+      item.discountValue = 0;
+      recalculateItemTotal(item);
+      displayInvoiceItems();
+    }
+
+    function recalculateItemTotal(item) {
+      const gross = Number(item.price) * Number(item.quantity);
+      const value = Math.max(0, Number(item.discountValue ?? item.discount) || 0);
+      if (item.discountMode === 'amount') {
+        const amount = Math.min(gross, value);
+        item.discountValue = amount;
+        item.discount = gross > 0 ? amount / gross * 100 : 0;
+        item.total = gross - amount;
+      } else {
+        item.discountValue = Math.min(100, value);
+        item.discount = item.discountValue;
+        item.total = gross * (1 - item.discount / 100);
+      }
     }
 
     function removeItemFromInvoice(index) {
@@ -3646,11 +3736,14 @@ body.dark-mode {
     }
 
     function calculateTotal() {
+      const grossSubtotal = currentInvoiceItems.reduce((sum, item) => sum + (Number(item.price) || 0) * (Number(item.quantity) || 0), 0);
       const subtotal = currentInvoiceItems.reduce((sum, item) => sum + (Number(item.total) || 0), 0);
+      const itemDiscount = Math.max(0, grossSubtotal - subtotal);
       const requestedDiscount = Math.max(0, parseFloat(document.getElementById('overallDiscount')?.value) || 0);
       const discountAmount = Math.min(subtotal, requestedDiscount);
       const total = subtotal - discountAmount;
-      document.getElementById('subtotal').textContent = subtotal.toFixed(2);
+      document.getElementById('subtotal').textContent = grossSubtotal.toFixed(2);
+      document.getElementById('itemDiscountAmount').textContent = itemDiscount.toFixed(2);
       document.getElementById('discountAmount').textContent = discountAmount.toFixed(2);
       document.getElementById('totalAmount').textContent = total.toFixed(2);
     }
@@ -3676,7 +3769,7 @@ body.dark-mode {
         customer_name: customerName,
         customer_phone: customerPhone,
         payment_method: paymentMethod,
-        subtotal: parseFloat(document.getElementById('subtotal').textContent) || 0,
+        subtotal: Number(currentInvoiceItems.reduce((sum, item) => sum + (Number(item.total) || 0), 0).toFixed(2)),
         discount: parseFloat(document.getElementById('discountAmount').textContent) || 0,
         total: parseFloat(document.getElementById('totalAmount').textContent) || 0,
         items: [...currentInvoiceItems]
@@ -3917,6 +4010,7 @@ body.dark-mode {
               <span class="print-item-name">${escapeHtml(item.product_name || item.name)} (${Number(item.quantity) || 0}×₹${Number(item.price) || 0})</span>
               <span>₹${(Number(item.total) || 0).toFixed(2)}</span>
             </div>
+            ${Math.round(((Number(item.price) || 0) * (Number(item.quantity) || 0) - (Number(item.total) || 0)) * 100) > 0 ? `<div class="print-row"><span>Item discount:</span><span>-₹${Math.max(0, (Number(item.price) || 0) * (Number(item.quantity) || 0) - (Number(item.total) || 0)).toFixed(2)}</span></div>` : ''}
           `).join('')}
 
           <div class="print-total">
@@ -3941,7 +4035,8 @@ body.dark-mode {
       if (!w || w < 25) w = 58;
       if (!h || h < 80) h = 80;
       const itemCount = invoice && Array.isArray(invoice.items) ? invoice.items.length : 0;
-      const contentHeight = 48 + itemCount * 7 + (invoice?.customer_name ? 6 : 0) + (Number(invoice?.discount) > 0 ? 6 : 0);
+      const discountedItems = (invoice?.items || []).filter(item => (Number(item.price) || 0) * (Number(item.quantity) || 0) - (Number(item.total) || 0) > 0.005).length;
+      const contentHeight = 48 + itemCount * 7 + discountedItems * 6 + (invoice?.customer_name ? 6 : 0) + (Number(invoice?.discount) > 0 ? 6 : 0);
       h = Math.max(h, contentHeight);
       return { width: w, height: h };
     }
@@ -4107,6 +4202,8 @@ body.dark-mode {
         const qty = Number(it.quantity) || 0;
         const tot = 'Rs.' + (Number(it.total) || 0).toFixed(2);
         text += `${name} (${qty}x${Number(it.price) || 0})  ${tot}\n`;
+        const itemDiscount = Math.max(0, (Number(it.price) || 0) * qty - (Number(it.total) || 0));
+        if (itemDiscount > 0.005) text += `  Item discount: -Rs.${itemDiscount.toFixed(2)}\n`;
       });
       text += sep;
       if (Number(inv.discount) > 0) {
@@ -5449,7 +5546,8 @@ body.dark-mode {
       updateBreadcrumbs(tabName);
       selectedTab.style.animation = 'slideUp 0.4s ease-out';
       document.querySelectorAll('.mobile-nav-btn[data-tab]').forEach(btn => {
-        btn.classList.toggle('active', btn.getAttribute('data-tab') === tabName);
+        const buttonTab = btn.getAttribute('data-tab');
+        btn.classList.toggle('active', buttonTab === tabName || (buttonTab === 'more' && !['dashboard', 'products', 'billing', 'inventory'].includes(tabName)));
       });
       if (window.innerWidth <= 1024) {
         closeSidebar();
